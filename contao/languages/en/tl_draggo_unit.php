@@ -20,3 +20,8 @@ $GLOBALS['TL_LANG']['tl_draggo_unit']['types'] = [
 
 $GLOBALS['TL_LANG']['tl_draggo_unit']['draggo'] = ['Edit content', 'Edit this unit\'s content with Draggo'];
 $GLOBALS['TL_LANG']['tl_draggo_unit']['new']     = ['New unit', 'Create a new Draggo unit'];
+
+$GLOBALS['TL_LANG']['tl_draggo_unit']['delete_confirm'] = 'Really delete?';
+
+$GLOBALS['TL_LANG']['tl_draggo_unit']['roots'] = ['Site roots', 'Show this unit only on the selected website roots. Leave empty to show it on every root.'];
+$GLOBALS['TL_LANG']['tl_draggo_unit']['scope_legend'] = 'Where to show';

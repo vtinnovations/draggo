@@ -13,15 +13,19 @@ declare(strict_types=1);
 
 namespace Vtinnovations\Draggo\Settings;
 
+use Vtinnovations\Draggo\I18n\Lang;
+
 /**
  * The evaluated, immutable answer to "what may this installation do right now".
  *
  * Draggo is a Pro-only product: there is exactly one entitled shape — an
  * authenticated record whose package is Pro, whose dates are current and whose
  * signed host set covers a configured domain. Everything else, including a
- * lapsed Pro record, is {@see inactive()} and Contao behaves as if the bundle
- * were not installed. There is no free tier, no trial, no grace mode and no
- * post-expiry fallback to fall back to.
+ * lapsed Pro record, is {@see inactive()}: ALL EDITING stops (visual editor, its
+ * API, Draggo backend modules, creating/changing Draggo elements in the standard
+ * backend forms). The live website is never affected: existing Draggo content,
+ * styles and units keep rendering exactly as built. There is no free tier, no
+ * trial and no grace mode.
  *
  * This object is shared INPUT, not the gate. Each protected operation asks for
  * the capability it needs at its own boundary, so removing any one call site
@@ -49,6 +53,8 @@ final class EditionProfile
     public const REASON_PENDING = 'not_yet_valid';
     public const REASON_EXPIRED = 'expired';
     public const REASON_REFRESH = 'refresh_required';
+    public const REASON_REVOKED = 'withdrawn';
+    public const REASON_ROLLBACK = 'superseded';
 
     /**
      * @param list<string> $signedDomains
@@ -67,6 +73,7 @@ final class EditionProfile
         public readonly bool $lifetime,
         public readonly ?int $verifiedAt,
         private readonly string $key,
+        public readonly bool $isDemo = false,
     ) {
     }
 
@@ -87,8 +94,9 @@ final class EditionProfile
         bool $lifetime,
         ?int $verifiedAt,
         string $key,
+        bool $isDemo = false,
     ): self {
-        return new self(true, self::REASON_ACTIVE, $package, $matchedDomain, $signedDomains, $maxDomains, $version, $issuedAt, $startsAt, $expiresAt, $lifetime, $verifiedAt, $key);
+        return new self(true, self::REASON_ACTIVE, $package, $matchedDomain, $signedDomains, $maxDomains, $version, $issuedAt, $startsAt, $expiresAt, $lifetime, $verifiedAt, $key, $isDemo);
     }
 
     /**
@@ -119,7 +127,9 @@ final class EditionProfile
     }
 
     /**
-     * Whether a content element type may be rendered or created.
+     * Whether a content element type may be CREATED / edited. This is an
+     * editing gate only — rendering existing elements on the frontend is never
+     * gated.
      *
      * Only Draggo's own elements are ever gated. Contao core and third-party
      * elements are not this bundle's product — Draggo merely exposes them in
@@ -175,6 +185,30 @@ final class EditionProfile
         }
 
         return mb_substr($key, 0, 4).$mask.mb_substr($key, -4);
+    }
+
+    /**
+     * The package as the administrator screen must name it: Free, Pro or Demo,
+     * translated, and nothing else.
+     *
+     * DISPLAY ONLY. Nothing here gates anything — a demo IS a Pro licence with
+     * an end date, so it keeps every capability {@see allows()} grants until
+     * that date passes. The term (yearly, lifetime) is deliberately absent:
+     * it is not the package, and the "valid until" row already states it.
+     *
+     * Resolution order is fixed, first match wins. The flag is the ONLY thing
+     * that distinguishes a demo from a paid Pro — the package string carries
+     * the paid code on both — so nothing else may be read as evidence of one:
+     * not the term, not the lifetime flag, not how near the expiry is, not a
+     * free fallback.
+     */
+    public function packageLabel(): string
+    {
+        return match (true) {
+            $this->isDemo, 'demo' === $this->package => Lang::t('licence_package_demo'),
+            'free' === $this->package => Lang::t('licence_package_free'),
+            default => Lang::t('licence_package_pro'),
+        };
     }
 
     /** Days remaining, or null for a lifetime/absent expiry. */

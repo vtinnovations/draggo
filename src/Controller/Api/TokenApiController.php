@@ -48,7 +48,11 @@ final class TokenApiController
             return new JsonResponse(['error' => ['code' => 'forbidden', 'message' => $e->getMessage()]], Response::HTTP_FORBIDDEN);
         }
 
-        return new JsonResponse(['defaults' => $this->defaults->get()]);
+        // Force objects: an empty map must reach the editor as {} not [].
+        $response = new JsonResponse();
+        $response->setEncodingOptions($response->getEncodingOptions() | JSON_FORCE_OBJECT);
+
+        return $response->setData(['defaults' => $this->defaults->get()]);
     }
 
     public function saveDefaults(Request $request): JsonResponse
@@ -59,6 +63,10 @@ final class TokenApiController
             // Design tokens + global default styles are a paid feature: the
             // free tier may open the editor, not the global design system.
             $this->guard->assertFeature(EditionProfile::CAP_GLOBALS);
+            // Writing a token restyles every page: needs the site-wide right,
+            // not just "may edit content". Reading stays open — the editor
+            // cannot render a canvas without the tokens.
+            $this->guard->assertCanEditGlobals();
             $this->guard->assertCsrf($request);
         } catch (AccessDeniedException $e) {
             return new JsonResponse(['error' => ['code' => 'forbidden', 'message' => $e->getMessage()]], Response::HTTP_FORBIDDEN);
@@ -103,6 +111,10 @@ final class TokenApiController
             // Design tokens + global default styles are a paid feature: the
             // free tier may open the editor, not the global design system.
             $this->guard->assertFeature(EditionProfile::CAP_GLOBALS);
+            // Writing a token restyles every page: needs the site-wide right,
+            // not just "may edit content". Reading stays open — the editor
+            // cannot render a canvas without the tokens.
+            $this->guard->assertCanEditGlobals();
             $this->guard->assertCsrf($request);
         } catch (AccessDeniedException $e) {
             return new JsonResponse(['error' => ['code' => 'forbidden', 'message' => $e->getMessage()]], Response::HTTP_FORBIDDEN);
@@ -129,6 +141,10 @@ final class TokenApiController
             // Design tokens + global default styles are a paid feature: the
             // free tier may open the editor, not the global design system.
             $this->guard->assertFeature(EditionProfile::CAP_GLOBALS);
+            // Writing a token restyles every page: needs the site-wide right,
+            // not just "may edit content". Reading stays open — the editor
+            // cannot render a canvas without the tokens.
+            $this->guard->assertCanEditGlobals();
             $this->guard->assertCsrf($request);
         } catch (AccessDeniedException $e) {
             return new JsonResponse(['error' => ['code' => 'forbidden', 'message' => $e->getMessage()]], Response::HTTP_FORBIDDEN);

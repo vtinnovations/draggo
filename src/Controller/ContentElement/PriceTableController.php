@@ -55,6 +55,17 @@ class PriceTableController extends AbstractDraggoElementController
             $li .= '<li class="draggo-prt-feature">' . $e($f) . '</li>';
         }
 
+        $subtitle = trim((string) ($model->draggo_prt_subtitle ?? ''));
+        $desc = trim((string) ($model->draggo_prt_desc ?? ''));
+        $listTitle = trim((string) ($model->draggo_prt_listtitle ?? ''));
+        $media = '';
+        if (!empty($model->draggo_prt_image)) {
+            $file = \Contao\FilesModel::findByUuid($model->draggo_prt_image);
+            if ($file !== null) {
+                $media = '<div class="draggo-prt-media"><img src="/' . $e((string) $file->path) . '" alt="" loading="lazy"></div>';
+            }
+        }
+
         $btnText = trim((string) ($model->draggo_prt_btn ?? ''));
         $button = '';
         if ($btnText !== '') {
@@ -64,15 +75,20 @@ class PriceTableController extends AbstractDraggoElementController
         }
 
         [$idAttr, $cls] = $this->draggoScope($model);
-        $clsAttr = trim('draggo-pricetable ' . ($featured ? 'draggo-pricetable--featured ' : '') . $cls);
+        $clsAttr = trim('draggo-pricetable ' . ($featured ? 'draggo-pricetable--featured ' : '') . ($media !== '' ? 'draggo-pricetable--media ' : '') . $cls);
 
         return new Response(
             '<div class="' . $clsAttr . '"' . $idAttr . '>'
+            . $media
             . '<div class="draggo-prt-head">'
             . ($title !== '' ? '<h3 class="draggo-prt-title">' . $e($title) . '</h3>' : '')
+            . ($subtitle !== '' ? '<div class="draggo-prt-subtitle">' . $e($subtitle) . '</div>' : '')
             . ($price !== '' ? '<div class="draggo-prt-price"><span class="draggo-prt-amount">' . $e($price) . '</span>'
                 . ($period !== '' ? '<span class="draggo-prt-period">' . $e($period) . '</span>' : '') . '</div>' : '')
             . '</div>'
+            // Description: rich text authored in the editor (trusted backend content).
+            . ($desc !== '' ? '<div class="draggo-prt-desc">' . $desc . '</div>' : '')
+            . ($listTitle !== '' ? '<p class="draggo-prt-listtitle">' . $e($listTitle) . '</p>' : '')
             . ($li !== '' ? '<ul class="draggo-prt-features">' . $li . '</ul>' : '')
             . $button
             . '</div>',

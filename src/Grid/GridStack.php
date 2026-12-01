@@ -26,7 +26,7 @@ namespace Vtinnovations\Draggo\Grid;
  */
 final class GridStack
 {
-    /** @var list<array{classes:list<string>, index:int, hasContainer:bool}> */
+    /** @var list<array{classes:list<string>, index:int, hasContainer:bool, wrapper?:bool}> */
     private array $rows = [];
 
     /**
@@ -81,6 +81,23 @@ final class GridStack
     }
 
     /**
+     * Opens a Wrapper (preset "wrapper"): ONE plain <div> instead of
+     * container + row + column. It still sits on the stack so closeRow()
+     * emits the matching single </div> and nesting stays balanced.
+     */
+    public function openWrapper(string $style = '', string $attr = '', string $layers = '', string $hook = ''): string
+    {
+        $this->rows[] = [
+            'classes'      => [],
+            'index'        => 0,
+            'hasContainer' => false,
+            'wrapper'      => true,
+        ];
+
+        return '<div class="draggo-wrapper' . ($hook !== '' ? ' ' . $hook : '') . '"' . self::styleAttr($style) . $attr . '>' . $layers;
+    }
+
+    /**
      * Closes the current column, opens the next one. Falls back to a generic
      * column if a separator appears without an open row (malformed content).
      */
@@ -113,6 +130,9 @@ final class GridStack
         }
 
         $row = array_pop($this->rows);
+        if (!empty($row['wrapper'])) {
+            return '</div>'; // the wrapper's single div
+        }
         $html = '</div></div>'; // column + row
 
         if ($row['hasContainer']) {

@@ -20,6 +20,7 @@ use Contao\CoreBundle\Twig\FragmentTemplate;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Vtinnovations\Draggo\Unit\UnitContentRenderer;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Global block (Tier 4): renders a reusable "section" unit inline. Unlike a
@@ -46,11 +47,11 @@ class GlobalController extends AbstractDraggoElementController
         $open = '<div class="' . trim('draggo-global ' . $cls) . '"' . $idAttr . '>';
 
         if ($unitId <= 0) {
-            return new Response($open . '<span class="draggo-rf-ph">[Globaler Block — keine Einheit gewählt]</span></div>');
+            return new Response($open . '<span class="draggo-rf-ph">[' . Lang::t('fe_global_none') . ']</span></div>');
         }
 
         if (isset(self::$rendering[$unitId])) {
-            return new Response($open . '<span class="draggo-rf-ph">[Globaler Block #' . $unitId . ' — Selbstreferenz]</span></div>');
+            return new Response($open . '<span class="draggo-rf-ph">[' . Lang::t('fe_global_self', (string) $unitId) . ']</span></div>');
         }
         self::$rendering[$unitId] = true;
         try {
@@ -59,7 +60,7 @@ class GlobalController extends AbstractDraggoElementController
             unset(self::$rendering[$unitId]);
         }
         if ($html === '') {
-            return new Response($open . '<span class="draggo-rf-ph">[Globaler Block #' . $unitId . ' — leer oder unveröffentlicht]</span></div>');
+            return new Response($open . '<span class="draggo-rf-ph">[' . Lang::t('fe_global_empty', (string) $unitId) . ']</span></div>');
         }
 
         return new Response($open . $html . '</div>');

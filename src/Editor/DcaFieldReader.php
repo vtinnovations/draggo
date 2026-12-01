@@ -43,6 +43,15 @@ final class DcaFieldReader
     ];
 
     /**
+     * Per-type fields hidden from the inline editor because a Style control
+     * covers them better. Their stored values are kept untouched (text: the
+     * image is sized/aligned via Style → Image).
+     */
+    private const TYPE_SKIP = [
+        'text' => ['size', 'floating'],
+    ];
+
+    /**
      * Ordered field descriptors for a type, derived from its BE palette.
      *
      * @return list<array{name:string,widget:string,label:string,options:list<array{0:string,1:string}>,mandatory:bool,multiple:bool}>
@@ -70,6 +79,9 @@ final class DcaFieldReader
                 continue;
             }
             $seen[$name] = true;
+            if (\in_array($name, self::TYPE_SKIP[$type] ?? [], true)) {
+                continue;
+            }
 
             // Curated field → reuse Draggo's rich widget/label/options.
             if (isset(FieldRegistry::WIDGET[$name])) {
@@ -80,6 +92,7 @@ final class DcaFieldReader
                     'options'   => FieldRegistry::OPTIONS[$name] ?? $this->options($fieldsDca[$name] ?? []),
                     'mandatory' => !empty($fieldsDca[$name]['eval']['mandatory']),
                     'multiple'  => !empty($fieldsDca[$name]['eval']['multiple']),
+                    'maxlength' => self::maxlength($fieldsDca[$name] ?? []),
                 ];
             } else {
                 $spec = $this->mapField($name, $fieldsDca[$name] ?? null);
@@ -207,12 +220,30 @@ final class DcaFieldReader
             'options'   => $options,
             'mandatory' => !empty($eval['mandatory']),
             'multiple'  => $multiple,
+            'maxlength' => self::maxlength($f ?? []),
         ];
         if ($source !== null) {
             $spec['optionsSource'] = $source;
         }
 
         return $spec;
+    }
+
+    /**
+     * The DCA's own length limit for a field, so the editor can stop the user
+     * before the column does.
+     *
+     * Contao declares e.g. tl_content.headline as maxlength 200 over a
+     * varchar(255); without honouring it a long headline reached the database
+     * and came back as a raw "Data too long for column" 500.
+     *
+     * @param array<string,mixed> $f
+     */
+    private static function maxlength(array $f): ?int
+    {
+        $max = $f['eval']['maxlength'] ?? null;
+
+        return (\is_int($max) || (\is_string($max) && ctype_digit($max))) && (int) $max > 0 ? (int) $max : null;
     }
 
     /**

@@ -23,6 +23,7 @@ use Symfony\Component\Security\Csrf\CsrfToken;
 use Vtinnovations\Draggo\Exception\AccessDeniedException;
 use Vtinnovations\Draggo\Settings\EditionProfile;
 use Vtinnovations\Draggo\Settings\EditionResolver;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Central authorization gate for every Draggo API request.
@@ -62,7 +63,7 @@ final class RequestGuard
     {
         if (!$this->edition->profile()->allows($capability)) {
             throw new AccessDeniedException(
-                'Draggo ist nicht lizenziert. Lizenzschlüssel unter Einstellungen → Draggo Licence management eintragen (v-t.one).',
+                Lang::t('guard_unlicensed_hint'),
             );
         }
     }
@@ -116,7 +117,7 @@ final class RequestGuard
     public function assertStructureAllowed(string $preset, bool $custom = false): void
     {
         if (!$this->allowsStructure($preset, $custom)) {
-            throw new AccessDeniedException('Draggo ist nicht lizenziert.');
+            throw new AccessDeniedException(Lang::t('guard_unlicensed'));
         }
     }
 
@@ -129,13 +130,19 @@ final class RequestGuard
     {
         if (!$this->allowsElement($type)) {
             throw new AccessDeniedException(
-                sprintf('Das Element „%s" erfordert eine gültige Draggo-Lizenz.', $type),
+                Lang::t('guard_element_licence', $type),
             );
         }
     }
 
     /**
-     * Require an authenticated backend user with access to tl_content.
+     * Require an authenticated backend user holding an editor licence.
+     *
+     * This is deliberately NOT an authorization check — it says "someone is
+     * logged in and may open the editor", nothing more. Per-page rights come
+     * from assertCanEditPage(); site-wide surfaces must use
+     * assertCanEditGlobals() or assertCanManageFiles(). Do not add callers that
+     * treat this as sufficient for a write outside a pagemount.
      */
     public function assertCanEditContent(): BackendUser
     {
@@ -143,10 +150,6 @@ final class RequestGuard
 
         if (!$user instanceof BackendUser) {
             throw new AccessDeniedException('No backend user in context.');
-        }
-
-        if (!$user->isAdmin && !$user->hasAccess('tl_content', 'tables')) {
-            throw new AccessDeniedException('User lacks access to tl_content.');
         }
 
         $this->assertLicensed(EditionProfile::CAP_EDITOR);
@@ -168,8 +171,49 @@ final class RequestGuard
             throw new AccessDeniedException('No backend user in context.');
         }
 
-        if (!$user->isAdmin && !$user->hasAccess('tl_form', 'tables')) {
-            throw new AccessDeniedException('User lacks access to tl_form.');
+        if (!$user->isAdmin && !$user->hasAccess('form', 'modules')) {
+            throw new AccessDeniedException('User lacks the form module.');
+        }
+    }
+
+    /**
+     * Site-wide Draggo configuration: design tokens, global default styles,
+     * header/footer layouts, the shared component library.
+     *
+     * These are not covered by any pagemount, so a tl_content grant must not
+     * imply them — otherwise a user with a single module can restyle every page
+     * of the site. Admins always pass; everyone else needs the "globals"
+     * Draggo permission on their group.
+     */
+    public function assertCanEditGlobals(): void
+    {
+        $user = $this->security->getUser();
+
+        if (!$user instanceof BackendUser) {
+            throw new AccessDeniedException('No backend user in context.');
+        }
+
+        if (!$user->isAdmin && !$user->hasAccess('globals', 'draggo_perms')) {
+            throw new AccessDeniedException(Lang::t('guard_globals_permission'));
+        }
+    }
+
+    /**
+     * Writing into the upload folder. Gated on Contao's own "Files" module
+     * right rather than a Draggo permission: it is the same capability, and an
+     * operator who withheld the file manager did not mean to grant it through
+     * the editor's picker.
+     */
+    public function assertCanManageFiles(): void
+    {
+        $user = $this->security->getUser();
+
+        if (!$user instanceof BackendUser) {
+            throw new AccessDeniedException('No backend user in context.');
+        }
+
+        if (!$user->isAdmin && !$user->hasAccess('files', 'modules')) {
+            throw new AccessDeniedException(Lang::t('guard_files_permission'));
         }
     }
 

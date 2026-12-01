@@ -20,6 +20,7 @@ use Contao\StringUtil;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Vtinnovations\Draggo\Element\OpenHours;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * "Open-Now" availability badge (USP). Computes open/closed from a weekly
@@ -34,9 +35,6 @@ class OpenNowController extends AbstractDraggoElementController
 {
     use ScopedElementTrait;
 
-    /** Short weekday names (index 0 = Monday), matched by the JS. */
-    private const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-
     /** schema.org dayOfWeek IRIs (index 0 = Monday). */
     private const SCHEMA_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -44,24 +42,23 @@ class OpenNowController extends AbstractDraggoElementController
     {
         $week = OpenHours::normalize($this->decodeHours($model->draggo_on_hours ?? null));
         $isEditor = empty($GLOBALS['objPage']);
-        $en = $this->isEnglish();
 
         if (!OpenHours::hasAny($week)) {
             return new Response($isEditor
-                ? '<div class="draggo-opennow draggo-opennow--empty">⏰ ' . ($en ? 'Opening hours — please enter times (✎ edit)' : 'Öffnungszeiten — bitte Zeiten eintragen (✎ bearbeiten)') . '</div>'
+                ? '<div class="draggo-opennow draggo-opennow--empty">⏰ ' . Lang::t('on_empty') . '</div>'
                 : '');
         }
 
         $tz = trim((string) ($model->draggo_on_tz ?? '')) ?: 'Europe/Berlin';
-        $openLbl = trim((string) ($model->draggo_on_open ?? '')) ?: ($en ? 'Open now' : 'Jetzt geöffnet');
-        $closedLbl = trim((string) ($model->draggo_on_closed ?? '')) ?: ($en ? 'Closed' : 'Geschlossen');
+        $openLbl = trim((string) ($model->draggo_on_open ?? '')) ?: Lang::t('on_open');
+        $closedLbl = trim((string) ($model->draggo_on_closed ?? '')) ?: Lang::t('on_closed');
         // Inverted toggles: empty (default) = shown, '1' = hidden — because the
         // props store cannot persist a falsy value for a default-on checkbox.
         $showNext = empty($model->draggo_on_hidenext);
         $showSchema = empty($model->draggo_on_noschema);
 
         $r = OpenHours::evaluate($week, $tz, time());
-        $text = $this->text($r, $openLbl, $closedLbl, $showNext, $en);
+        $text = $this->text($r, $openLbl, $closedLbl, $showNext);
 
         $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         [$idAttr, $cls] = $this->draggoScope($model);
@@ -73,7 +70,7 @@ class OpenNowController extends AbstractDraggoElementController
         $html = '<div class="' . trim('draggo-opennow ' . $stateCls . ' ' . $cls) . '"' . $idAttr
             . ' data-tz="' . $e($tz) . '"'
             . ' data-hours="' . $e((string) json_encode($jsHours)) . '"'
-            . ' data-days="' . $e((string) json_encode(self::DAYS)) . '"'
+            . ' data-days="' . $e((string) json_encode(self::dayNames())) . '"'
             . ' data-open="' . $e($openLbl) . '"'
             . ' data-closed="' . $e($closedLbl) . '"'
             . ' data-next="' . ($showNext ? '1' : '0') . '">'
@@ -93,29 +90,33 @@ class OpenNowController extends AbstractDraggoElementController
      *
      * @param array{open:bool,closesAt:?string,opensDow:?int,opensAt:?string,opensToday:bool,nextTs:?int} $r
      */
-    private function text(array $r, string $openLbl, string $closedLbl, bool $showNext, bool $en = false): string
+    private function text(array $r, string $openLbl, string $closedLbl, bool $showNext): string
     {
-        $closes = $en ? ' · closes ' : ' · schließt ';
-        $opens = $en ? 'opens ' : 'öffnet ';
+        $closes = ' · ' . Lang::t('on_closes') . ' ';
+        $opens = Lang::t('on_opens') . ' ';
         if ($r['open']) {
             return $openLbl . ($showNext && $r['closesAt'] !== null ? $closes . $r['closesAt'] : '');
         }
         if (!$showNext || $r['opensAt'] === null) {
             return $closedLbl;
         }
-        $dayNames = $en ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : self::DAYS;
+        $dayNames = self::dayNames();
         $when = $r['opensToday'] ? $opens : $opens . ($dayNames[$r['opensDow']] ?? '') . ' ';
 
         return $closedLbl . ' · ' . $when . $r['opensAt'];
     }
 
-    /** True when the current frontend page renders in an English locale. */
-    private function isEnglish(): bool
+    /**
+     * Short weekday names (index 0 = Monday) in the page language; also handed
+     * to the JS (data-days) for the "opens <day>" text.
+     *
+     * @return list<string>
+     */
+    private static function dayNames(): array
     {
-        $page = $GLOBALS['objPage'] ?? null;
-        $lang = \is_object($page) ? strtolower((string) ($page->language ?? '')) : '';
+        $days = array_map('trim', explode(',', Lang::t('on_days')));
 
-        return $lang === '' ? false : !str_starts_with($lang, 'de');
+        return \count($days) === 7 ? $days : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     }
 
     /** schema.org LocalBusiness fragment carrying the openingHoursSpecification. */

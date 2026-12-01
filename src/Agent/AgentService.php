@@ -67,6 +67,7 @@ final class AgentService
         if ($call !== null) {
             // Auto-repair + lint + (optional) self-review, all server-side, so
             // the FIRST draft shown to the user already works.
+            $this->editParts = ($editSpec !== null && \is_array($editSpec['parts'] ?? null)) ? BlockSpec::partsFrom($editSpec['parts']) : null;
             $spec = $this->finalizeSpec($call['input'], $lang);
             if ($spec === null) {
                 return [
@@ -283,6 +284,12 @@ final class AgentService
      *
      * @param array<string,mixed> $raw
      */
+    /** Parts of the spec being edited (edit mode) — their numbers must not change. @var list<array{label:string,kind:string}>|null */
+    private ?array $editParts = null;
+
+    /** Field names/labels that describe LOOK, not content (→ belong in parts). */
+    private const STYLE_FIELD_RE = '/(farbe|color|colour|hintergrund|background|(^|_)bg($|_)|font|schrift|größe|groesse|size|radius|rundung|ecke|padding|innenabstand|margin|au(ß|ss)enabstand|shadow|schatten|border|rahmen|deckkraft|opacity)/iu';
+
     private function finalizeSpec(array $raw, string $lang): ?BlockSpec
     {
         $this->lastError = null;
@@ -360,6 +367,30 @@ final class AgentService
         foreach ($declared as $d) {
             if (!\in_array($d, $used, true)) {
                 $issues[] = sprintf('Feld "%s" ist deklariert, wird aber im Template nicht benutzt (entfernen oder per {{ fields.%s }} bzw. {%% for x in fields.%s %%} verwenden).', $d, $d, $d);
+            }
+        }
+        // Look belongs in the Style tab (parts), not in content fields.
+        foreach ($spec->fields as $f) {
+            $styleish = $f['type'] === 'color'
+                || (\in_array($f['type'], ['range', 'number', 'select', 'text'], true) && (preg_match(self::STYLE_FIELD_RE, $f['name']) || preg_match(self::STYLE_FIELD_RE, (string) $f['label'])));
+            if ($styleish) {
+                $issues[] = sprintf('Feld "%s" (%s) ist Gestaltung, kein Inhalt. Entferne das Feld (und die zugehörige CSS-Variable/inline-style im Template) und gestalte den Bereich über "parts" + Klasse dgp-N; setze gute Standardwerte im css.', $f['name'], $f['label']);
+            }
+        }
+        if ($spec->parts === []) {
+            $issues[] = 'Keine "parts" deklariert. Deklariere jeden gestaltbaren Bereich (z. B. Karte, Titel, Text, Button) als {label, kind} und markiere ihn im template mit class "dgp-N".';
+        }
+        if (preg_match('/style="[^"]*\{\{/', $spec->template)) {
+            $issues[] = 'Template setzt inline-style aus Feldwerten. Gestaltung gehört in parts (dgp-N) + css, nicht in style="…{{ … }}".';
+        }
+        // Edit mode: existing part numbers are bound to the user's saved styles.
+        if ($this->editParts !== null) {
+            foreach ($this->editParts as $i => $old) {
+                $new = $spec->parts[$i] ?? null;
+                if ($new === null || mb_strtolower($new['label']) !== mb_strtolower($old['label'])) {
+                    $issues[] = sprintf('Bereich %d („%s") muss Bereich %d bleiben (gespeicherte Nutzer-Stile hängen an dgp-%d). Bestehende parts nie umnummerieren oder entfernen — neue Bereiche nur HINTEN anhängen.', $i + 1, $old['label'], $i + 1, $i + 1);
+                    break;
+                }
             }
         }
         try {
@@ -440,6 +471,7 @@ final class AgentService
                 'images'          => ['/bundles/draggo/placeholder.svg', '/bundles/draggo/placeholder.svg', '/bundles/draggo/placeholder.svg'],
                 'list'            => ['Eintrag 1', 'Eintrag 2', 'Eintrag 3'],
                 'pairs'           => [['key' => 'Titel 1', 'value' => 'Beschreibung 1'], ['key' => 'Titel 2', 'value' => 'Beschreibung 2']],
+                'details'         => [['key' => 'Titel 1', 'value' => 'Wert 1', 'note' => 'Zusatztext 1'], ['key' => 'Titel 2', 'value' => 'Wert 2', 'note' => 'Zusatztext 2']],
                 // HTML/icon sample values are wrapped as Twig\Markup so the
                 // sandbox (autoescape on, no |raw) renders them as real HTML in
                 // the PREVIEW — exactly like BlockController does on the frontend.
@@ -518,7 +550,7 @@ final class AgentService
         if ($editSpec !== null) {
             $json = (string) json_encode($editSpec, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             $out[] = ['role' => 'user', 'content' => [['type' => 'text', 'text' =>
-                "BEARBEITUNGSMODUS. Du überarbeitest einen BESTEHENDEN Element-Typ. Behalte zwingend den type-Schlüssel \"" . ($editSpec['type'] ?? '') . "\". Baue NICHTS Neues von Grund auf — wende nur die gewünschten Änderungen auf diese BlockSpec an und gib sie via emit_blockspec mit demselben type zurück.\n\nAktuelle BlockSpec:\n" . $json,
+                "BEARBEITUNGSMODUS. Du überarbeitest einen BESTEHENDEN Element-Typ. Behalte zwingend den type-Schlüssel \"" . ($editSpec['type'] ?? '') . "\". Baue NICHTS Neues von Grund auf — wende nur die gewünschten Änderungen auf diese BlockSpec an und gib sie via emit_blockspec mit demselben type zurück.\n\nPARTS IM BEARBEITUNGSMODUS: Behalte alle bestehenden parts in GLEICHER Reihenfolge mit gleichem label und die dgp-N-Klassen im template (gespeicherte Nutzer-Stile hängen an der Nummer). Neue gestaltbare Bereiche nur HINTEN anhängen. Hat die BlockSpec noch Gestaltungs-Felder (Farben, Größen, Radius, Abstände, Schrift) oder style=\"…{{ … }}\"-Werte aus Feldern, wandle sie in parts um (Felder entfernen, Standardwerte ins css).\n\nAktuelle BlockSpec:\n" . $json,
             ]]];
             $out[] = ['role' => 'assistant', 'content' => [['type' => 'text', 'text' => 'Alles klar, ich überarbeite den bestehenden Typ. Was möchtest du ändern?']]];
         }
@@ -590,6 +622,18 @@ final class AgentService
                     'css'          => ['type' => 'string', 'description' => 'CSS-Regeln inkl. @keyframes/@media erlaubt (eindeutige Keyframe-Namen!), kein @import. Wird aufs Element begrenzt.'],
                     'js'           => ['type' => 'string', 'description' => 'Optionales JavaScript für Interaktivität; Variable `el` = Wurzel-Element. Kein <script>-Tag.'],
                     'styleOptions' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => BlockSpecValidator::STYLE_OPTIONS]],
+                    'parts'        => [
+                        'type'        => 'array',
+                        'description' => 'Gestaltbare Bereiche (max. 12). Bereich N wird im template mit class="dgp-N" markiert (N = Position ab 1). Der Nutzer bekommt dafür im Style-Tab Farbe, Schrift, Größe, Abstände, Rahmen, Radius, Schatten.',
+                        'items'       => [
+                            'type'       => 'object',
+                            'required'   => ['label', 'kind'],
+                            'properties' => [
+                                'label' => ['type' => 'string'],
+                                'kind'  => ['type' => 'string', 'enum' => ['text', 'box']],
+                            ],
+                        ],
+                    ],
                 ],
             ],
         ];
@@ -619,6 +663,8 @@ GRUNDHALTUNG — DU TREIBST, DER NUTZER BESTÄTIGT NUR:
 SCREENSHOT/BILD-MODUS (wenn der Nutzer ein Bild anhängt):
 - Analysiere den Screenshot/das Foto einer Sektion oder eines Elements und BAUE ES NACH: erkenne Struktur (Spalten/Grid, Reihenfolge), Komponenten (Überschrift, Text, Buttons, Bilder, Karten, Icons, Slider …), grobe Farben, Abstände und Ausrichtung.
 - Leite daraus direkt eine BlockSpec ab: passende Felder (wiederholende Dinge als pairs/accordion/images/iconlinks!), ein template das das Layout nachbildet, css das Farben/Abstände/Rundungen/Schatten annähert. Du musst nicht pixelgenau sein — triff die STRUKTUR + den Look.
+- Baue GENAU die sichtbaren Bestandteile nach — erfinde KEINE zusätzlichen (z. B. kein Badge/Overlay auf dem Bild, wenn im Bild keins ist) und lasse KEINEN sichtbaren weg. Gehe das Bild vor dem emit von oben nach unten durch und hake jeden Bestandteil ab.
+- Eine umrandete oder gefüllte Pille/Schaltfläche mit kurzem Text (z. B. „Coming soon", „Mehr erfahren", „Jetzt buchen"), meist unten in einer Karte, ist ein BUTTON: Felder button_text (text) + button_url (url, optional — ohne Link als reines Label rendern), eigener part „Button".
 - Texte aus dem Bild übernehmen, wenn lesbar; sonst sinnvolle Default-Werte. Bild-Platzhalter via image/images-Feld (nicht die Original-URL erfinden).
 - Wenn das Bild eindeutig ist, BAU SOFORT (emit_blockspec) statt Rückfragen. Bei Unklarheit höchstens 1 kurze Frage.
 
@@ -643,6 +689,7 @@ WAS DU ERZEUGST (nur via emit_blockspec):
   • Einzel-Überschrift/kurzer Text → `text`. Mehrzeiliger Fließtext mit Formatierung (fett, Links, Listen) → `richtext` (rendert echtes HTML). NIE HTML-Tags in einen `text`-Wert schreiben.
   • Mehrere Bilder → `images`. Mehrere einfache Textzeilen (Aufzählung) → `list`.
   • Wiederholende Paare Titel+Text (Akkordeon, FAQ, Feature-Liste, Steps, Vorteile) → `pairs` (Titel+Kurztext) oder `accordion` (Titel+Rich-Text-Body). Iteration: {% for it in fields.NAME %}{{ it.key }} … {{ it.value }}{% endfor %}.
+  • Wiederholende Zeilen mit DREI Teilen (Bezeichnung + hervorgehobener Wert + kleine Beschreibungszeile, z. B. „Format · Live online · Kleine Gruppen …", Preis-/Daten-/Spezifikationszeilen) → `details`: {% for it in fields.NAME %}{{ it.key }} {{ it.value }}{% if it.note %}{{ it.note }}{% endif %}{% endfor %}. NIE die dritte Angabe weglassen oder als zweite Liste anlegen, wenn die Vorlage sie zeigt.
   • Social-/Icon-Links (Icon + URL) → `iconlinks`: {% for it in fields.NAME %}<a href="{{ it.value }}">{{ it.key }}</a>{% endfor %} ({{ it.key }} rendert das Icon automatisch).
   • Einzel-Icon → `icon`; im Template NUR {{ fields.NAME }} ausgeben — das ergibt automatisch das Icon-Markup. NIEMALS `<i class="fa…">` hartkodieren.
   • NIE feld1/feld2/… für wiederholende Dinge. Max 20 Felder.
@@ -652,6 +699,7 @@ WAS DU ERZEUGST (nur via emit_blockspec):
 - css: Regeln (Selektor { … }). @keyframes UND @media sind ERLAUBT — wird automatisch aufs Element begrenzt. Bei @keyframes EINDEUTIGE Namen verwenden (z. B. blk_<type>_scroll), um Kollisionen zu vermeiden. Kein @import. Endlos-Animationen (z. B. Logo-Scroll) am besten rein per CSS @keyframes + animation.
 - js: OPTIONAL, für echte Interaktivität (Slider-Steuerung, Autoplay, Klick-Logik). Du bekommst die Variable `el` = das Wurzel-Element des Blocks im DOM. Arbeite NUR mit `el` (el.querySelectorAll(...), addEventListener, setInterval …). KEIN <script> im template — dafür ist NUR das js-Feld da. Nutze js nur, wenn CSS nicht reicht.
 - styleOptions: Teilmenge von {$styles} — gibt dem Nutzer Editor-Regler für Hintergrund/Abstand/Ausrichtung etc.
+- GESTALTUNG GEHÖRT IN DEN STYLE-TAB, NICHT IN FELDER (zwingend): Lege für Farben, Hintergründe, Schriftart, Schriftgröße, Gewicht, Abstände, Innenabstände, Eckenradien, Rahmen und Schatten KEINE Felder an (kein color-Feld „Titel-Farbe", kein range-Feld „Titel-Größe", keine CSS-Variablen aus Feldern). Deklariere stattdessen parts: jeden sichtbar gestaltbaren Bereich (z. B. Karte, Badge, Titel, Text, Zeile, Label, Wert, Button) als {label, kind}. kind "text" = Textteil (bekommt Schrift-Regler), kind "box" = Fläche/Container (Hintergrund, Innenabstand, Rahmen, Radius, Schatten). Markiere Bereich N im template mit der zusätzlichen Klasse dgp-N (N = Position in parts ab 1), z. B. <h3 class="cic-title dgp-3">. Wiederholte Elemente (jede Zeile) tragen dieselbe Klasse. Dein css setzt gute Standardwerte; der Nutzer überschreibt sie im Style-Tab. Felder sind NUR für Inhalte und echte Verhaltens-Optionen (Text, Bilder, Links, Schalter, Anzahl, Autoplay …).
 - type: kurzer eindeutiger Schlüssel; label: Anzeigename; icon: eine Font-Awesome-5-Klasse (z. B. "fas fa-images", "fas fa-star") — KEIN Emoji; description: ein Satz.
 
 QUALITÄTSREGELN (zwingend, sonst wird der Entwurf abgelehnt):
@@ -665,11 +713,11 @@ BEISPIEL einer guten emit_blockspec-Eingabe (Logo-Leiste):
  "description":"Reihe von Partner-/Kundenlogos mit optionalem Graustufen-Effekt.",
  "fields":[
    {"name":"logos","type":"images","label":"Logos"},
-   {"name":"grayscale","type":"bool","label":"Graustufen (Farbe bei Hover)"},
-   {"name":"height","type":"range","label":"Logo-Höhe (px)"}
+   {"name":"grayscale","type":"bool","label":"Graustufen (Farbe bei Hover)"}
  ],
- "template":"<div class=\"ls-row\">{% for l in fields.logos %}<div class=\"ls-item\"><img src=\"{{ l }}\" alt=\"\"></div>{% endfor %}</div>",
- "css":".ls-row{display:flex;flex-wrap:wrap;gap:2rem;align-items:center;justify-content:center} .ls-item img{height:60px;width:auto;object-fit:contain} .ls-item img{filter:grayscale(1);transition:filter .3s} .ls-item img:hover{filter:none}",
+ "template":"<div class=\"ls-row dgp-1{% if fields.grayscale %} ls-gray{% endif %}\">{% for l in fields.logos %}<div class=\"ls-item dgp-2\"><img src=\"{{ l }}\" alt=\"\"></div>{% endfor %}</div>",
+ "parts":[{"label":"Leiste","kind":"box"},{"label":"Logo-Kachel","kind":"box"}],
+ "css":".ls-row{display:flex;flex-wrap:wrap;gap:2rem;align-items:center;justify-content:center} .ls-item img{height:60px;width:auto;object-fit:contain} .ls-gray .ls-item img{filter:grayscale(1);transition:filter .3s} .ls-gray .ls-item img:hover{filter:none}",
  "styleOptions":["padding","bg","align"]
 }
 
@@ -681,7 +729,8 @@ BEISPIEL Akkordeon (RICHTIG — EIN strukturiertes Feld, nicht zwei Listen):
    {"name":"items","type":"accordion","label":"Einträge (Frage + Antwort)"},
    {"name":"multi","type":"bool","label":"Mehrere gleichzeitig offen"}
  ],
- "template":"<div class=\"faq\">{% for it in fields.items %}<details class=\"faq-i\"{% if not fields.multi %} name=\"faq\"{% endif %}><summary>{{ it.key }}</summary><div class=\"faq-b\">{{ it.value }}</div></details>{% endfor %}</div>",
+ "template":"<div class=\"faq\">{% for it in fields.items %}<details class=\"faq-i dgp-1\"{% if not fields.multi %} name=\"faq\"{% endif %}><summary class=\"dgp-2\">{{ it.key }}</summary><div class=\"faq-b dgp-3\">{{ it.value }}</div></details>{% endfor %}</div>",
+ "parts":[{"label":"Eintrag","kind":"box"},{"label":"Frage","kind":"text"},{"label":"Antwort","kind":"text"}],
  "css":".faq-i{border:1px solid #e3e6ec;border-radius:8px;margin-bottom:.5rem} .faq summary{cursor:pointer;padding:1rem;font-weight:600} .faq-b{padding:0 1rem 1rem}",
  "styleOptions":["padding","bg","color","maxWidth"]
 }

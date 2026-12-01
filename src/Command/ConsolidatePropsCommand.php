@@ -93,17 +93,24 @@ final class ConsolidatePropsCommand extends Command
             $changed = false;
             foreach ($cols as $c) {
                 $v = $row[$c] ?? null;
-                // Skip empty/null/zero-ish defaults to keep the JSON lean.
                 if ($v === null || $v === '' || $v === '0') {
                     continue;
+                }
+                if (\is_string($v) && !mb_check_encoding($v, 'UTF-8')) {
+                    $v = self::binaryToUuids($v);
                 }
                 $props[$c] = $v;
                 $changed = true;
             }
             if ($changed && !$dry) {
+                $encoded = $props === [] ? null : json_encode($props, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                if ($encoded === false) {
+                    $io->warning(sprintf('Row %d: json_encode failed (%s), skipping.', (int) $row['id'], json_last_error_msg()));
+                    continue;
+                }
                 $this->db->update(
                     'tl_content',
-                    ['draggo_props' => $props === [] ? null : json_encode($props, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)],
+                    ['draggo_props' => $encoded],
                     ['id' => (int) $row['id']],
                 );
             }
@@ -138,6 +145,34 @@ final class ConsolidatePropsCommand extends Command
         $io->success('Konsolidierung ' . ($dry ? '(dry-run) ' : '') . 'abgeschlossen.');
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * Convert a non-UTF-8 column value to the UTF-8 shape draggo_props uses.
+     *
+     * A single-file column holds one 16-byte UUID. A MULTI-file column
+     * (draggo_ga_images, draggo_car_src …) holds a SERIALIZED ARRAY of them,
+     * and running binToUuid() over that whole blob returned one meaningless
+     * UUID built from its first 16 bytes — the image list was destroyed, and
+     * with --drop the original column went with it.
+     *
+     * The target shape matches what ContentSynchronizer writes for a prop-backed
+     * file field: a single UUID string, or a serialized array of UUID strings.
+     */
+    private static function binaryToUuids(string $raw): string
+    {
+        $unserialized = @unserialize($raw, ['allowed_classes' => false]);
+
+        if (\is_array($unserialized)) {
+            return serialize(array_map(
+                static fn ($u): string => \is_string($u) && !mb_check_encoding($u, 'UTF-8')
+                    ? \Contao\StringUtil::binToUuid($u)
+                    : (string) $u,
+                $unserialized,
+            ));
+        }
+
+        return \Contao\StringUtil::binToUuid($raw);
     }
 
     /** All draggo_* content columns currently on tl_content (excluding KEEP). */

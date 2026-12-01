@@ -13,6 +13,10 @@
  */
 (function () {
   'use strict';
+  // Visitor-facing labels follow the page language (<html lang>): German for
+  // de*, English otherwise.
+  var DE = /^de/i.test(document.documentElement.lang || '');
+  function L(de, en) { return DE ? de : en; }
   // Close an open drawer/hamburger nav.
   function closeNav(onav) {
     onav.classList.remove('is-open');
@@ -27,9 +31,31 @@
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'draggo-nav-close';
-      b.setAttribute('aria-label', 'Menü schließen');
+      b.setAttribute('aria-label', L('Menü schließen', 'Close menu'));
       b.innerHTML = '&times;';
       list.insertBefore(b, list.firstChild);
+    }
+    // "Show header button in mobile menu": copy the header's button(s) (e.g.
+    // "Book a session", often hidden on phones) to the end of the drawer list.
+    if (list && nav.classList.contains('draggo-nav--cta') && !list.querySelector('.draggo-nav-cta')) {
+      var scope = nav.closest('header') || nav.closest('.mod_article') || document.body;
+      scope.querySelectorAll('.draggo-btn').forEach(function (btn) {
+        if (nav.contains(btn)) return;
+        var c = btn.cloneNode(true);
+        c.removeAttribute('id');
+        // Keep the button's own look: the menu's link rules ($nav a {…})
+        // would otherwise recolour/re-pad the copy. Inline beats them.
+        var cs = window.getComputedStyle(btn);
+        // (!important: the drawer forces its link colour with !important.)
+        ['color', 'background-color', 'background-image', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+          'font-family', 'font-size', 'font-weight', 'letter-spacing', 'line-height', 'text-transform', 'text-decoration',
+          'border-radius', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-style', 'border-color', 'box-shadow'
+        ].forEach(function (p) { c.style.setProperty(p, cs.getPropertyValue(p), 'important'); });
+        var li = document.createElement('li');
+        li.className = 'draggo-nav-cta';
+        li.appendChild(c);
+        list.appendChild(li);
+      });
     }
     // Dim backdrop behind the panel (styled via .draggo-nav-backdrop; colour
     // from navOverlayColor). Lives inside the nav so scoped CSS can reach it.
@@ -155,15 +181,18 @@
       c.setAttribute('data-init', '1');
       var num = c.querySelector('.draggo-counter-num');
       if (!num) return;
-      var start = parseInt(c.dataset.start, 10) || 0;
-      var end = parseInt(c.dataset.end, 10) || 0;
+      var start = parseFloat(c.dataset.start) || 0;
+      var end = parseFloat(c.dataset.end) || 0;
+      var dec = Math.max(0, Math.min(6, parseInt(c.dataset.dec, 10) || 0));
+      var loc = DE ? 'de-DE' : (document.documentElement.lang || 'en');
       var dur = parseInt(c.dataset.dur, 10) || 2000;
       whenVisible(c, function () {
         var t0 = null;
         var step = function (ts) {
           if (t0 === null) t0 = ts;
           var p = Math.min(1, (ts - t0) / dur);
-          num.textContent = Math.round(start + (end - start) * p).toLocaleString('de-DE');
+          var val = start + (end - start) * p;
+          num.textContent = (dec ? val : Math.round(val)).toLocaleString(loc, { minimumFractionDigits: dec, maximumFractionDigits: dec });
           if (p < 1) requestAnimationFrame(step);
         };
         requestAnimationFrame(step);
@@ -245,9 +274,9 @@
         el.classList.toggle('is-open', r.open);
         el.classList.toggle('is-closed', !r.open);
         var txt;
-        if (r.open) { txt = openLbl + (showNext && r.closesAt ? ' · schließt ' + r.closesAt : ''); }
+        if (r.open) { txt = openLbl + (showNext && r.closesAt ? ' · ' + L('schließt', 'closes') + ' ' + r.closesAt : ''); }
         else if (!showNext || !r.opensAt) { txt = closedLbl; }
-        else { txt = closedLbl + ' · öffnet ' + (r.opensToday ? '' : (days[r.opensDow] || '') + ' ') + r.opensAt; }
+        else { txt = closedLbl + ' · ' + L('öffnet', 'opens') + ' ' + (r.opensToday ? '' : (days[r.opensDow] || '') + ' ') + r.opensAt; }
         if (textEl) textEl.textContent = txt;
       };
       render();
@@ -314,7 +343,7 @@
         }
         frag += '<li class="draggo-toc-i draggo-toc-' + h.tagName.toLowerCase() + '"><a href="#' + h.id + '">' + (h.textContent || '').replace(/</g, '&lt;') + '</a></li>';
       });
-      list.innerHTML = frag || '<li class="draggo-toc-empty">Keine Überschriften gefunden.</li>';
+      list.innerHTML = frag || '<li class="draggo-toc-empty">' + L('Keine Überschriften gefunden.', 'No headings found.') + '</li>';
     });
   }
 
@@ -354,7 +383,7 @@
         var box = b.closest('.draggo-code');
         var code = box ? box.querySelector('code') : null;
         if (code && navigator.clipboard) { navigator.clipboard.writeText(code.textContent || ''); }
-        var t = b.textContent; b.textContent = 'Kopiert ✓'; b.classList.add('is-copied');
+        var t = b.textContent; b.textContent = L('Kopiert ✓', 'Copied ✓'); b.classList.add('is-copied');
         setTimeout(function () { b.textContent = t; b.classList.remove('is-copied'); }, 1400);
       });
     });
@@ -398,9 +427,9 @@
         var i = idx;
         var ov = document.createElement('div'); ov.className = 'draggo-lb';
         var img = document.createElement('img');
-        var close = document.createElement('button'); close.type = 'button'; close.className = 'draggo-lb-close'; close.textContent = '✕'; close.setAttribute('aria-label', 'Schließen');
-        var prev = document.createElement('button'); prev.type = 'button'; prev.className = 'draggo-lb-prev'; prev.textContent = '‹'; prev.setAttribute('aria-label', 'Zurück');
-        var next = document.createElement('button'); next.type = 'button'; next.className = 'draggo-lb-next'; next.textContent = '›'; next.setAttribute('aria-label', 'Weiter');
+        var close = document.createElement('button'); close.type = 'button'; close.className = 'draggo-lb-close'; close.textContent = '✕'; close.setAttribute('aria-label', L('Schließen', 'Close'));
+        var prev = document.createElement('button'); prev.type = 'button'; prev.className = 'draggo-lb-prev'; prev.textContent = '‹'; prev.setAttribute('aria-label', L('Zurück', 'Previous'));
+        var next = document.createElement('button'); next.type = 'button'; next.className = 'draggo-lb-next'; next.textContent = '›'; next.setAttribute('aria-label', L('Weiter', 'Next'));
         var show = function () { img.src = links[i].getAttribute('href'); };
         var go = function (d) { i = (i + d + links.length) % links.length; show(); };
         show();
@@ -463,6 +492,66 @@
   }
   window.draggoInitTier2 = initTier2;
 
-  if (document.readyState !== 'loading') { initCarousels(); initTier2(); }
-  else { document.addEventListener('DOMContentLoaded', function () { initCarousels(); initTier2(); }); }
+  // Row slider (row setting "Slider"): the columns of a row scroll as slides.
+  // Adds prev/next arrows + dots below the row, optional auto-play.
+  function initRowSliders(root) {
+    (root || document).querySelectorAll('.draggo-slider-cfg:not([data-init])').forEach(function (cfg) {
+      cfg.setAttribute('data-init', '1');
+      var row = document.querySelector('.' + cfg.getAttribute('data-row'));
+      if (!row) return;
+      var nav = document.createElement('div');
+      nav.className = 'draggo-slider-nav';
+      nav.innerHTML = '<button type="button" class="draggo-slider-prev" aria-label="Previous">‹</button><span class="draggo-slider-dots"></span><button type="button" class="draggo-slider-next" aria-label="Next">›</button>';
+      row.parentNode.insertBefore(nav, row.nextSibling);
+      var dots = nav.querySelector('.draggo-slider-dots');
+      var step = function () { var s = row.children[0]; return s ? s.getBoundingClientRect().width : row.clientWidth; };
+      var pages = function () { var n = row.children.length, per = Math.max(1, Math.round(row.clientWidth / Math.max(1, step()))); return Math.max(1, n - per + 1); };
+      var index = function () { return Math.round(row.scrollLeft / Math.max(1, step())); };
+      var go = function (i) { var p = pages(); i = ((i % p) + p) % p; row.scrollTo({ left: i * step(), behavior: 'smooth' }); };
+      var build = function () {
+        var p = pages();
+        nav.hidden = p <= 1;
+        dots.innerHTML = '';
+        for (var i = 0; i < p; i++) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'draggo-slider-dot';
+          b.setAttribute('aria-label', 'Slide ' + (i + 1));
+          (function (n) { b.addEventListener('click', function () { go(n); }); })(i);
+          dots.appendChild(b);
+        }
+        mark();
+      };
+      var mark = function () { var i = index(); [].forEach.call(dots.children, function (d, n) { d.classList.toggle('is-active', n === i); }); };
+      // Adaptive height when one slide is visible: cards keep their natural
+      // height and the track resizes to the current one (no empty space).
+      var adapt = function () {
+        var single = Math.round(row.clientWidth / Math.max(1, step())) <= 1;
+        row.classList.toggle('draggo-slider-adaptive', single);
+        if (!single) { row.style.height = ''; return; }
+        var s = row.children[Math.min(index(), row.children.length - 1)];
+        if (s) row.style.height = Math.ceil(s.getBoundingClientRect().bottom - row.getBoundingClientRect().top) + 'px'; // incl. the slide's gutter offset
+      };
+      var settle;
+      row.addEventListener('scroll', function () { clearTimeout(settle); settle = setTimeout(adapt, 120); }, { passive: true });
+      nav.querySelector('.draggo-slider-prev').addEventListener('click', function () { go(index() - 1); });
+      nav.querySelector('.draggo-slider-next').addEventListener('click', function () { go(index() + 1); });
+      row.addEventListener('scroll', function () { window.requestAnimationFrame(mark); }, { passive: true });
+      window.addEventListener('resize', function () { build(); adapt(); });
+      build();
+      adapt();
+      window.addEventListener('load', adapt);
+      var secs = parseInt(cfg.getAttribute('data-auto'), 10) || 0;
+      if (secs > 0) {
+        var paused = false;
+        ['mouseenter', 'touchstart', 'focusin'].forEach(function (ev) { row.parentNode.addEventListener(ev, function () { paused = true; }, { passive: true }); });
+        ['mouseleave', 'focusout'].forEach(function (ev) { row.parentNode.addEventListener(ev, function () { paused = false; }); });
+        setInterval(function () { if (!paused && !document.hidden) go(index() + 1); }, secs * 1000);
+      }
+    });
+  }
+  window.draggoInitRowSliders = initRowSliders;
+
+  if (document.readyState !== 'loading') { initCarousels(); initTier2(); initRowSliders(); }
+  else { document.addEventListener('DOMContentLoaded', function () { initCarousels(); initTier2(); initRowSliders(); }); }
 })();

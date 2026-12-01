@@ -19,6 +19,7 @@ use Contao\CoreBundle\DependencyInjection\Attribute\AsContentElement;
 use Contao\CoreBundle\Twig\FragmentTemplate;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Countdown (Tier 5): counts down to a target date/time. Ticking + expiry text
@@ -36,9 +37,9 @@ class CountdownController extends AbstractDraggoElementController
             return new Response('');
         }
         $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $expired = $e(trim((string) ($model->draggo_cd_expired ?? '')) ?: 'Abgelaufen');
+        $expired = $e(trim((string) ($model->draggo_cd_expired ?? '')) ?: Lang::t('fe_cd_expired'));
 
-        $units = [['d', 'Tage'], ['h', 'Std'], ['m', 'Min'], ['s', 'Sek']];
+        $units = [['d', Lang::t('fe_cd_days')], ['h', Lang::t('fe_cd_hours')], ['m', Lang::t('fe_cd_minutes')], ['s', Lang::t('fe_cd_seconds')]];
         $cells = '';
         foreach ($units as [$u, $lbl]) {
             $cells .= '<div class="draggo-cd-unit"><span class="draggo-cd-num" data-u="' . $u . '">–</span><span class="draggo-cd-lbl">' . $lbl . '</span></div>';

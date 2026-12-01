@@ -87,7 +87,7 @@ final class InputSanitizer
         $clean = [];
 
         foreach (['bg', 'color'] as $k) {
-            if (isset($raw[$k]) && \is_string($raw[$k]) && preg_match('/^(?:#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|var\(--bld-[a-z]+-[a-z0-9-]+\))$/', trim($raw[$k]))) {
+            if (isset($raw[$k]) && \is_string($raw[$k]) && preg_match('/^(?:#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|var\(--bld-[a-z]+-[a-z0-9-]+\)|transparent)$/', trim($raw[$k]))) {
                 $clean[$k] = trim($raw[$k]);
             }
         }
@@ -95,6 +95,43 @@ final class InputSanitizer
         foreach (['padding', 'margin'] as $k) {
             if (isset($raw[$k]) && \in_array($raw[$k], ['none', 'xs', 's', 'm', 'l', 'xl'], true)) {
                 $clean[$k] = $raw[$k];
+            }
+        }
+
+        // Per-side border widths {top,right,bottom,left} in px (0–50).
+        if (isset($raw['borderWidthBox']) && \is_array($raw['borderWidthBox'])) {
+            $box = ['unit' => 'px'];
+            $any = false;
+            foreach (['top', 'right', 'bottom', 'left'] as $side) {
+                $v = $raw['borderWidthBox'][$side] ?? '';
+                if (is_numeric($v) && (float) $v >= 0) {
+                    $box[$side] = min(50, (int) $v);
+                    $any = true;
+                } else {
+                    $box[$side] = '';
+                }
+            }
+            if ($any) {
+                $clean['borderWidthBox'] = $box;
+            }
+        }
+
+        // Per-corner radius {top=TL,right=TR,bottom=BR,left=BL,unit px|%}.
+        if (isset($raw['borderRadiusBox']) && \is_array($raw['borderRadiusBox'])) {
+            $unit = (($raw['borderRadiusBox']['unit'] ?? 'px') === '%') ? '%' : 'px';
+            $box = ['unit' => $unit];
+            $any = false;
+            foreach (['top', 'right', 'bottom', 'left'] as $side) {
+                $v = $raw['borderRadiusBox'][$side] ?? '';
+                if (is_numeric($v) && (float) $v >= 0) {
+                    $box[$side] = min($unit === '%' ? 50 : 400, (int) $v);
+                    $any = true;
+                } else {
+                    $box[$side] = '';
+                }
+            }
+            if ($any) {
+                $clean['borderRadiusBox'] = $box;
             }
         }
 
@@ -129,9 +166,16 @@ final class InputSanitizer
         if (isset($raw['align']) && \in_array($raw['align'], ['left', 'center', 'right'], true)) {
             $clean['align'] = $raw['align'];
         }
+        if (isset($raw['boxPos']) && \in_array($raw['boxPos'], ['left', 'center', 'right'], true)) {
+            $clean['boxPos'] = $raw['boxPos'];
+        }
 
         if (isset($raw['width']) && \in_array($raw['width'], ['full', 'boxed'], true)) {
             $clean['width'] = $raw['width'];
+        }
+        // Container-width token (rows + boxed containers); 'full' = no limit.
+        if (isset($raw['contWidth']) && \is_string($raw['contWidth']) && preg_match('/^[a-z0-9-]{1,64}$/', $raw['contWidth'])) {
+            $clean['contWidth'] = $raw['contWidth'];
         }
 
         foreach (['alignX', 'alignY'] as $k) {
@@ -140,13 +184,22 @@ final class InputSanitizer
             }
         }
 
-        if (isset($raw['gap']) && \in_array($raw['gap'], ['none', 'xs', 's', 'm', 'l', 'xl'], true)) {
+        // Custom gap: gap = 'custom' + gapCustom (e.g. "24px", "2rem", "3%").
+        if (isset($raw['gapCustom']) && \is_string($raw['gapCustom']) && preg_match('/^\d+(\.\d+)?(px|rem|em|%|vw)$/', trim($raw['gapCustom']))) {
+            $clean['gapCustom'] = trim($raw['gapCustom']);
+        }
+        if (isset($raw['gap']) && \in_array($raw['gap'], ['none', 'xs', 's', 'm', 'l', 'xl', 'custom'], true)) {
             $clean['gap'] = $raw['gap'];
         }
 
         // ── Container display mode: Flexbox / Grid (Phase D, reference 2.4) ──
-        if (isset($raw['display']) && \in_array($raw['display'], ['flex', 'grid'], true)) {
+        // flex/grid for containers; elements also offer block/inline-block/inline-flex.
+        if (isset($raw['display']) && \in_array($raw['display'], ['flex', 'grid', 'block', 'inline-block', 'inline-flex'], true)) {
             $clean['display'] = $raw['display'];
+        }
+        // Element flex/grid gap in px (containers use the 'gap' scale).
+        if (isset($raw['displayGap']) && is_numeric($raw['displayGap']) && (int) $raw['displayGap'] >= 0) {
+            $clean['displayGap'] = min(200, (int) $raw['displayGap']);
         }
         if (isset($raw['flexDirection']) && \in_array($raw['flexDirection'], ['row', 'column', 'row-reverse', 'column-reverse'], true)) {
             $clean['flexDirection'] = $raw['flexDirection'];
@@ -201,7 +254,7 @@ final class InputSanitizer
                 $clean[$k] = (float) $raw[$k];
             }
         }
-        $colorRe = '/^(?:#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|var\(--bld-[a-z]+-[a-z0-9-]+\))$/';
+        $colorRe = '/^(?:#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|var\(--bld-[a-z]+-[a-z0-9-]+\)|transparent)$/';
         foreach (['linkColor', 'linkHoverColor'] as $lc) {
             if (isset($raw[$lc]) && \is_string($raw[$lc]) && preg_match($colorRe, trim($raw[$lc]))) {
                 $clean[$lc] = trim($raw[$lc]);
@@ -216,6 +269,17 @@ final class InputSanitizer
         // Link prefix/suffix go into CSS content:"" — strip anything that could
         // break out of the string (quotes, backslashes, angle brackets, control
         // chars) and cap length; emoji/arrows/letters survive.
+        foreach (['linkOpacity', 'linkHoverOpacity'] as $lk) {
+            if (isset($raw[$lk]) && is_numeric($raw[$lk])) {
+                $clean[$lk] = max(0.0, min(1.0, (float) $raw[$lk]));
+            }
+        }
+        if (isset($raw['linkTransDuration']) && is_numeric($raw['linkTransDuration']) && (int) $raw['linkTransDuration'] >= 0) {
+            $clean['linkTransDuration'] = min(3000, (int) $raw['linkTransDuration']);
+        }
+        if (isset($raw['linkTransEasing']) && \in_array($raw['linkTransEasing'], ['ease', 'linear', 'ease-in', 'ease-out', 'ease-in-out'], true)) {
+            $clean['linkTransEasing'] = $raw['linkTransEasing'];
+        }
         foreach (['linkBefore', 'linkAfter'] as $lk) {
             if (isset($raw[$lk]) && \is_string($raw[$lk])) {
                 $v = preg_replace('/[\x00-\x1F<>\\\\"]/u', '', trim($raw[$lk])) ?? '';
@@ -240,24 +304,96 @@ final class InputSanitizer
         if (isset($raw['borderStyle']) && \in_array($raw['borderStyle'], ['solid', 'dashed', 'dotted', 'double'], true)) {
             $clean['borderStyle'] = $raw['borderStyle'];
         }
-        if (isset($raw['borderColor']) && \is_string($raw['borderColor']) && preg_match('/^(?:#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|var\(--bld-[a-z]+-[a-z0-9-]+\))$/', trim($raw['borderColor']))) {
+        if (isset($raw['borderColor']) && \is_string($raw['borderColor']) && preg_match('/^(?:#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|var\(--bld-[a-z]+-[a-z0-9-]+\)|transparent)$/', trim($raw['borderColor']))) {
             $clean['borderColor'] = trim($raw['borderColor']);
         }
-        if (isset($raw['borderRadius']) && is_numeric($raw['borderRadius']) && (int) $raw['borderRadius'] >= 0 && (int) $raw['borderRadius'] <= 400) {
-            $clean['borderRadius'] = (int) $raw['borderRadius'];
+        // Clamp (not drop) values above the max: "999" for a pill shape should
+        // become 400, not silently vanish.
+        if (isset($raw['borderRadius']) && is_numeric($raw['borderRadius']) && (int) $raw['borderRadius'] >= 0) {
+            $clean['borderRadius'] = min(400, (int) $raw['borderRadius']);
+        }
+        // Steps: card layout.
+        if (isset($raw['stepLayout']) && $raw['stepLayout'] === 'cards') {
+            $clean['stepLayout'] = 'cards';
+        }
+        foreach (['prtImgHeight' => 800, 'stepCols' => 6, 'stepGap' => 120, 'stepCardRadius' => 200, 'stepCardPad' => 120, 'stepNumSize' => 120] as $sk => $smax) {
+            if (isset($raw[$sk]) && is_numeric($raw[$sk]) && (int) $raw[$sk] >= 0) {
+                $clean[$sk] = min($smax, (int) $raw[$sk]);
+            }
+        }
+        if (isset($raw['stepCardShadow']) && \in_array($raw['stepCardShadow'], ['sm', 'md', 'lg'], true)) {
+            $clean['stepCardShadow'] = $raw['stepCardShadow'];
+        }
+        if (isset($raw['stepNumFontFamily']) && \is_string($raw['stepNumFontFamily']) && preg_match('/^([A-Za-z0-9 ,\'_-]+|var\(--bld-font-[a-z0-9-]+\))$/', trim($raw['stepNumFontFamily']))) {
+            $clean['stepNumFontFamily'] = trim($raw['stepNumFontFamily']);
+        }
+        // Form: label weight, button font + shadow.
+        if (isset($raw['formLabelWeight']) && \in_array((string) $raw['formLabelWeight'], ['100', '200', '300', '400', '500', '600', '700', '800', '900', 'normal', 'bold'], true)) {
+            $clean['formLabelWeight'] = (string) $raw['formLabelWeight'];
+        }
+        if (isset($raw['formBtnFontFamily']) && \is_string($raw['formBtnFontFamily']) && preg_match('/^([A-Za-z0-9 ,\'_-]+|var\(--bld-font-[a-z0-9-]+\))$/', trim($raw['formBtnFontFamily']))) {
+            $clean['formBtnFontFamily'] = trim($raw['formBtnFontFamily']);
+        }
+        if (isset($raw['formBtnShadow']) && \in_array($raw['formBtnShadow'], ['sm', 'md', 'lg'], true)) {
+            $clean['formBtnShadow'] = $raw['formBtnShadow'];
+        }
+        // Accordion: header/body padding boxes, icon (key, colours, size, position).
+        foreach (['accHeadPadBox', 'accBodyPadBox'] as $bk) {
+            if (\is_array($raw[$bk] ?? null)) {
+                $u = (string) ($raw[$bk]['unit'] ?? 'px');
+                $box = ['unit' => \in_array($u, ['px', 'rem', 'em'], true) ? $u : 'px'];
+                $any = false;
+                foreach (['top', 'right', 'bottom', 'left'] as $side) {
+                    $v = $raw[$bk][$side] ?? '';
+                    $box[$side] = is_numeric($v) ? max(0, min(200, round((float) $v, 2))) : '';
+                    $any = $any || is_numeric($v);
+                }
+                if ($any) {
+                    $clean[$bk] = $box;
+                }
+            }
+        }
+        foreach (['accIcon', 'accIconOpen'] as $ik) {
+            if (isset($raw[$ik]) && \is_string($raw[$ik])) {
+                $i = trim(preg_replace('/\s+/', ' ', preg_replace('/[^a-z0-9 -]/', '', strtolower(trim($raw[$ik]))) ?? '') ?? '');
+                if ($i !== '') {
+                    $clean[$ik] = $i;
+                }
+            }
+        }
+        if (isset($raw['accIconRotate']) && \in_array($raw['accIconRotate'], ['45', '90', 'none'], true)) {
+            $clean['accIconRotate'] = $raw['accIconRotate'];
+        }
+        if (isset($raw['accIconPos']) && $raw['accIconPos'] === 'left') {
+            $clean['accIconPos'] = 'left';
+        }
+        if (isset($raw['accIconSize']) && is_numeric($raw['accIconSize']) && (int) $raw['accIconSize'] > 0) {
+            $clean['accIconSize'] = min(80, max(6, (int) $raw['accIconSize']));
+        }
+        foreach (['accIconColor', 'accIconOpenColor', 'accIconBg'] as $ck) {
+            if (isset($raw[$ck]) && \is_string($raw[$ck]) && preg_match('/^(?:#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|var\(--bld-[a-z]+-[a-z0-9-]+\)|transparent)$/', trim($raw[$ck]))) {
+                $clean[$ck] = trim($raw[$ck]);
+            }
+        }
+        // Accordion: shadow on every entry (+ optional different one when open).
+        if (isset($raw['accShadow']) && \in_array($raw['accShadow'], ['sm', 'md', 'lg', 'xl'], true)) {
+            $clean['accShadow'] = $raw['accShadow'];
+        }
+        if (isset($raw['accShadowOpen']) && \in_array($raw['accShadowOpen'], ['none', 'sm', 'md', 'lg', 'xl'], true)) {
+            $clean['accShadowOpen'] = $raw['accShadowOpen'];
         }
         if (isset($raw['boxShadow']) && \in_array($raw['boxShadow'], ['sm', 'md', 'lg', 'xl'], true)) {
             $clean['boxShadow'] = $raw['boxShadow'];
         }
 
         // ── Effekte / Sichtbarkeit / Verlaufstext ───────────────────
-        if (isset($raw['textShadow']) && \in_array($raw['textShadow'], ['sm', 'md', 'lg'], true)) {
+        if (isset($raw['textShadow']) && \in_array($raw['textShadow'], ['sm', 'md', 'lg', 'glow'], true)) {
             $clean['textShadow'] = $raw['textShadow'];
         }
         if (!empty($raw['textGradient'])) {
             $clean['textGradient'] = 1;
             foreach (['gradFrom', 'gradTo'] as $k) {
-                if (isset($raw[$k]) && \is_string($raw[$k]) && preg_match('/^(?:#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|var\(--bld-[a-z]+-[a-z0-9-]+\))$/', trim($raw[$k]))) {
+                if (isset($raw[$k]) && \is_string($raw[$k]) && preg_match('/^(?:#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|var\(--bld-[a-z]+-[a-z0-9-]+\)|transparent)$/', trim($raw[$k]))) {
                     $clean[$k] = trim($raw[$k]);
                 }
             }
@@ -290,9 +426,17 @@ final class InputSanitizer
         if (isset($raw['position']) && \in_array($raw['position'], ['relative', 'absolute', 'fixed', 'sticky'], true)) {
             $clean['position'] = $raw['position'];
         }
-        $lenRe = '/^\d+(\.\d+)?(px|%|rem|em|vh|vw)$/';
+        foreach (['overflow', 'overflowX', 'overflowY'] as $k) {
+            if (isset($raw[$k]) && \in_array($raw[$k], ['visible', 'hidden', 'clip', 'auto', 'scroll'], true)) {
+                $clean[$k] = $raw[$k];
+            }
+        }
+        // Signed: offsets and translations are routinely negative (e.g. -50%).
+        $lenRe = '/^-?\d+(\.\d+)?(px|%|rem|em|vh|vw)$/';
         foreach (['posTop', 'posRight', 'posBottom', 'posLeft', 'transformTranslateX', 'transformTranslateY'] as $k) {
-            if (isset($raw[$k]) && \is_string($raw[$k]) && preg_match($lenRe, trim($raw[$k]))) {
+            // "auto" resets an offset (e.g. left in the mobile tab when the base uses left).
+            $isAuto = str_starts_with($k, 'pos') && \is_string($raw[$k] ?? null) && trim($raw[$k]) === 'auto';
+            if (isset($raw[$k]) && \is_string($raw[$k]) && ($isAuto || preg_match($lenRe, trim($raw[$k])))) {
                 $clean[$k] = trim($raw[$k]);
             }
         }
@@ -310,8 +454,8 @@ final class InputSanitizer
         }
 
         // ── Navigation element styling ──────────────────────────────
-        $colorRe = '/^(?:#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|var\(--bld-[a-z]+-[a-z0-9-]+\))$/';
-        foreach (['navBg', 'navColor', 'navHover', 'navHoverBg', 'navActive', 'navIndicatorColor', 'navSeparatorColor', 'navDrawerBg', 'navHamburgerColor', 'navDrawerDivider', 'navOverlayColor'] as $k) {
+        $colorRe = '/^(?:#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|var\(--bld-[a-z]+-[a-z0-9-]+\)|transparent)$/';
+        foreach (['navBg', 'navColor', 'navHover', 'navHoverBg', 'navActive', 'navIndicatorColor', 'navSeparatorColor', 'navDrawerBg', 'navDrawerColor', 'navDrawerActive', 'navHamburgerColor', 'navDrawerDivider', 'navOverlayColor'] as $k) {
             if (isset($raw[$k]) && \is_string($raw[$k]) && preg_match($colorRe, trim($raw[$k]))) {
                 $clean[$k] = trim($raw[$k]);
             }
@@ -349,6 +493,34 @@ final class InputSanitizer
         foreach (['navBreakpoint' => [320, 1600], 'navDrawerWidth' => [180, 600], 'navHamburgerSize' => [14, 64]] as $k => $r) {
             if (isset($raw[$k]) && is_numeric($raw[$k]) && (int) $raw[$k] >= $r[0] && (int) $raw[$k] <= $r[1]) {
                 $clean[$k] = (int) $raw[$k];
+            }
+        }
+        // List element: bullet type + icon bullets (SVG key or FA class string).
+        if (isset($raw['listStyle']) && \in_array($raw['listStyle'], ['disc', 'circle', 'square', 'decimal', 'decimal-leading-zero', 'lower-alpha', 'upper-alpha', 'lower-roman', 'upper-roman', 'none'], true)) {
+            $clean['listStyle'] = $raw['listStyle'];
+        }
+        if (isset($raw['listIcon']) && \is_string($raw['listIcon'])) {
+            $i = strtolower(trim($raw['listIcon']));
+            $i = trim(preg_replace('/\s+/', ' ', preg_replace('/[^a-z0-9 -]/', '', $i) ?? '') ?? '');
+            if ($i !== '') {
+                $clean['listIcon'] = $i;
+            }
+        }
+        // Image bullet: a path inside files/ (image types only, no traversal).
+        if (isset($raw['listImage']) && \is_string($raw['listImage'])) {
+            $p = trim($raw['listImage']);
+            if (str_starts_with($p, 'files/') && !str_contains($p, '..') && preg_match('#^[^"\'<>\\\\]+\.(png|jpe?g|gif|svg|webp|avif)$#i', $p)) {
+                $clean['listImage'] = $p;
+            }
+        }
+        foreach (['listImgSize' => 200, 'listImgRadius' => 999] as $k => $max) {
+            if (isset($raw[$k]) && is_numeric($raw[$k]) && (int) $raw[$k] >= 0) {
+                $clean[$k] = min((int) $raw[$k], $max);
+            }
+        }
+        foreach (['listIconSize' => 120, 'listIconGap' => 80, 'listIconPad' => 60, 'listItemGap' => 120] as $k => $max) {
+            if (isset($raw[$k]) && is_numeric($raw[$k]) && (int) $raw[$k] >= 0) {
+                $clean[$k] = min((int) $raw[$k], $max);
             }
         }
         if (isset($raw['navHamburgerIcon']) && \is_string($raw['navHamburgerIcon'])) {
@@ -400,7 +572,7 @@ final class InputSanitizer
         // Button / Box / Accordion / Tabs / Carousel / Loop sub-element styles.
         foreach ([
             'btnHoverBg', 'btnHoverColor',
-            'boxTitleColor', 'boxTextColor', 'boxIconColor', 'boxIconBg',
+            'boxTitleColor', 'boxTextColor', 'boxIconColor', 'boxIconBg', 'boxIconHoverColor', 'boxIconHoverBg',
             'gaOverlayColor',
             'accHeadBg', 'accHeadColor', 'accActiveBg', 'accActiveColor', 'accBorderColor', 'accContentBg',
             'tabColor', 'tabActiveColor', 'tabNavBorder', 'tabContentBg',
@@ -412,17 +584,18 @@ final class InputSanitizer
             'ctaBtnBg', 'ctaBtnColor',
             'shareColor', 'shareBg', 'shareHoverBg',
             'cdNumColor', 'cdLblColor', 'ilIconColor',
-            'stepNumBg', 'stepNumColor', 'stepLineColor',
-            'prtTitleColor', 'prtPriceColor', 'prtFeatureBorderColor', 'prtBtnBg',
+            'stepNumBg', 'stepNumColor', 'stepLineColor', 'stepNumBg2', 'stepCardBg', 'logoAccentColor', 'accentColor', 'imgBorderColor',
+            'prtTitleColor', 'prtPriceColor', 'prtFeatureBorderColor', 'prtBtnBg', 'prtCheckColor', 'prtTextColor',
             'prlNameColor', 'prlPriceColor', 'prlDotColor',
             'quoteBarColor', 'quoteAuthorColor', 'bcActiveColor', 'bcSepColor', 'tocBarColor', 'tocTitleColor',
             'animWordColor', 'hsDotColor', 'hsDotText', 'codeBg', 'codeColor',
             'ssBg', 'ssFg', 'hpBg', 'hpFg', 'thDim', 'thLit', 'tlAccent', 'tlTrack', 'pxFg',
             'rgBg', 'rgFg', 'sdColor', 'prColor', 'prTrack', 'ctBg', 'ctFg', 'tiBg', 'tiFg',
-            'formLabelColor', 'formInputBg', 'formInputColor', 'formInputBorder', 'formAccent',
+            'formLabelColor', 'formInputBg', 'formInputColor', 'formInputBorder', 'formAccent', 'formSelectArrow', 'formNoteColor', 'formBtnBg2',
             'formBtnBg', 'formBtnColor', 'formBtnHoverBg', 'alertBorder',
             'ctaBtnHoverBg', 'ctaBtnHoverColor', 'prtBtnColor', 'prtBtnHoverBg',
             'onOpenColor', 'onClosedColor', 'onBg',
+            'listMarkerColor', 'listIconColor', 'listIconBg', 'listTextColor', 'listStrongColor',
         ] as $k) {
             if (isset($raw[$k]) && \is_string($raw[$k]) && preg_match($colorRe, trim($raw[$k]))) {
                 $clean[$k] = trim($raw[$k]);
@@ -443,19 +616,29 @@ final class InputSanitizer
             'accRadius' => 80, 'accGap' => 60,
             'carRadius' => 80, 'carGap' => 60,
             'cardRadius' => 80, 'cardPad' => 120, 'loopGap' => 120, 'loopTitleSize' => 120, 'loopImgHeight' => 1200,
-            'formInputRadius' => 80, 'formGap' => 80, 'formBtnRadius' => 80, 'zmRadius' => 80,
+            'formInputRadius' => 999, 'formGap' => 80, 'formBtnRadius' => 999, 'zmRadius' => 80,
+            'formTextareaRadius' => 200, 'formInputPadV' => 60, 'formInputPadH' => 80, 'formLabelSize' => 40, 'formBtnSize' => 60, 'formBtnPadV' => 60, 'formBtnPadH' => 120,
             'progressHeight' => 60, 'socialSize' => 96,
             'shareSize' => 96, 'cdNumSize' => 200, 'cdGap' => 100, 'ilIconSize' => 80, 'ilGap' => 60, 'quoteBarWidth' => 20,
             'logoWidth' => 1200, 'logoMaxWidth' => 1200, 'logoHeight' => 800, 'logoRadius' => 400,
-            'imgWidth' => 2000, 'imgMaxWidth' => 2000, 'imgHeight' => 1600, 'imgRadius' => 400,
+            'imgWidth' => 2000, 'imgMaxWidth' => 2000, 'imgHeight' => 1600, 'imgRadius' => 400, 'imgBorderW' => 20,
             'quoteTextSize' => 120, 'spacerTablet' => 1000, 'spacerMobile' => 1000, 'alertRadius' => 200,
             'ssRadius' => 80, 'sdWidth' => 40,
             'ctaBtnRadius' => 400, 'prtBtnRadius' => 400, 'socialRadius' => 400, 'shareRadius' => 400,
             'onSize' => 60, 'onDotSize' => 32, 'onPadV' => 60, 'onPadH' => 80, 'onRadius' => 400,
         ] as $k => $max) {
-            if (isset($raw[$k]) && is_numeric($raw[$k]) && (int) $raw[$k] >= 0 && (int) $raw[$k] <= $max) {
-                $clean[$k] = (int) $raw[$k];
+            if (isset($raw[$k]) && is_numeric($raw[$k]) && (int) $raw[$k] >= 0) {
+                $clean[$k] = min($max, (int) $raw[$k]); // clamp, don't drop
             }
+        }
+        if (isset($raw['imgShape']) && \in_array($raw['imgShape'], ['arch', 'circle'], true)) {
+            $clean['imgShape'] = $raw['imgShape'];
+        }
+        if (isset($raw['imgFade']) && \in_array($raw['imgFade'], ['bottom', 'top', 'both'], true)) {
+            $clean['imgFade'] = $raw['imgFade'];
+        }
+        if (isset($raw['imgShadow']) && \in_array($raw['imgShadow'], ['sm', 'md', 'lg', 'xl'], true)) {
+            $clean['imgShadow'] = $raw['imgShadow'];
         }
         foreach (['logoFit', 'imgFit', 'boxImgFit'] as $k) {
             if (isset($raw[$k]) && \in_array($raw[$k], ['contain', 'cover'], true)) {
@@ -474,7 +657,13 @@ final class InputSanitizer
         if (isset($raw['cardShadow']) && \in_array($raw['cardShadow'], ['sm', 'md', 'lg', 'xl'], true)) {
             $clean['cardShadow'] = $raw['cardShadow'];
         }
-        foreach (['loopHover', 'btnFull', 'boxHover', 'quoteItalic', 'mapGray', 'alertIcon', 'formBtnFull'] as $k) {
+        // Row slider: columns become slides (RowStartController).
+        foreach (['sliderPer' => 6, 'sliderAuto' => 30] as $k => $max) {
+            if (isset($raw[$k]) && is_numeric($raw[$k]) && (int) $raw[$k] >= ($k === 'sliderPer' ? 1 : 0) && (int) $raw[$k] <= $max) {
+                $clean[$k] = (int) $raw[$k];
+            }
+        }
+        foreach (['loopHover', 'btnFull', 'boxHover', 'boxStack', 'quoteItalic', 'mapGray', 'alertIcon', 'formBtnFull', 'navDrawerCta', 'fluidOff', 'slider'] as $k) {
             if (!empty($raw[$k])) {
                 $clean[$k] = 1;
             }
@@ -485,15 +674,88 @@ final class InputSanitizer
         // mirror LayoutStyleCompiler::partType() + StyleSchema::typoControls().
         // Responsive overrides recurse through this same method, so the part
         // keys are covered per breakpoint automatically.
+        // Text element image ("Bild" group).
+        foreach (['txImgWidth', 'txImgMaxWidth', 'txImgHeight'] as $k) {
+            if (isset($raw[$k]) && \is_string($raw[$k]) && preg_match('/^\d+(\.\d+)?(px|%|rem|em|vh|vw)$/', trim($raw[$k]))) {
+                $clean[$k] = trim($raw[$k]);
+            }
+        }
+        foreach (['txImgAlign' => ['left', 'center', 'right'], 'txImgCapAlign' => ['left', 'center', 'right'], 'txImgFit' => ['cover', 'contain', 'fill'], 'txImgShadow' => ['sm', 'md', 'lg', 'xl']] as $k => $allowed) {
+            if (isset($raw[$k]) && \in_array($raw[$k], $allowed, true)) {
+                $clean[$k] = $raw[$k];
+            }
+        }
+        foreach (['txImgRadius' => [0, 400], 'txImgBorderWidth' => [0, 30], 'txImgMt' => [-300, 300], 'txImgMb' => [0, 300], 'txImgCapSize' => [8, 60]] as $k => [$min, $max]) {
+            if (isset($raw[$k]) && is_numeric($raw[$k])) {
+                $clean[$k] = max($min, min($max, (int) $raw[$k]));
+            }
+        }
+        if (isset($raw['txImgOpacity']) && is_numeric($raw['txImgOpacity'])) {
+            $clean['txImgOpacity'] = max(0.0, min(1.0, (float) $raw['txImgOpacity']));
+        }
+        foreach (['txImgBorderColor', 'txImgCapColor'] as $k) {
+            if (isset($raw[$k]) && \is_string($raw[$k]) && preg_match($colorRe, trim($raw[$k]))) {
+                $clean[$k] = trim($raw[$k]);
+            }
+        }
+        if (\is_array($raw['txImgRadiusBox'] ?? null)) {
+            $rb = ['unit' => (($raw['txImgRadiusBox']['unit'] ?? 'px') === '%') ? '%' : 'px'];
+            $any = false;
+            foreach (['top', 'right', 'bottom', 'left'] as $side) {
+                $v = $raw['txImgRadiusBox'][$side] ?? '';
+                $rb[$side] = is_numeric($v) ? max(0, min(400, (int) $v)) : '';
+                $any = $any || is_numeric($v);
+            }
+            if ($any) {
+                $clean['txImgRadiusBox'] = $rb;
+            }
+        }
+        if (!empty($raw['txImgZoom'])) {
+            $clean['txImgZoom'] = 1;
+        }
+
         $partPrefixes = [
             'boxTitle', 'boxText', 'alertTitle', 'alertText', 'quoteText', 'quoteAuthor',
             'ctaTitle', 'ctaText', 'flipFTitle', 'flipFText', 'flipBTitle', 'flipBText',
             'anBefore', 'anWord', 'anAfter',
             'accHd', 'accBd', 'tabLbl', 'tabPanel',
             'stepTtl', 'stepTxt', 'ssTitle', 'ssText', 'tmText', 'ilTxt', 'prgLbl',
-            'txTtl', 'txTxt',
-            'lpEye', 'lpHead', 'lpGrad', 'lpLead',
+            'txTtl', 'txTxt', 'prtTtl', 'prtPrc', 'loopLbl', 'loopTtl', 'loopTxt', 'loopMore',
+            'lpEye', 'lpHead', 'lpGrad', 'lpLead', 'logoName', 'logoTag',
+            // AI block parts (BlockSpec::$parts → .dgp-N).
+            'bp1', 'bp2', 'bp3', 'bp4', 'bp5', 'bp6', 'bp7', 'bp8', 'bp9', 'bp10', 'bp11', 'bp12',
         ];
+        // AI block parts: box styling (padding box, radius, border, shadow).
+        for ($bi = 1; $bi <= 12; ++$bi) {
+            $p = 'bp' . $bi;
+            if (\is_array($raw[$p . 'PadBox'] ?? null)) {
+                $u = (string) ($raw[$p . 'PadBox']['unit'] ?? 'px');
+                $box = ['unit' => \in_array($u, ['px', 'rem', 'em'], true) ? $u : 'px'];
+                $any = false;
+                foreach (['top', 'right', 'bottom', 'left'] as $side) {
+                    $v = $raw[$p . 'PadBox'][$side] ?? '';
+                    $box[$side] = is_numeric($v) ? max(0, min(300, round((float) $v, 2))) : '';
+                    $any = $any || is_numeric($v);
+                }
+                if ($any) {
+                    $clean[$p . 'PadBox'] = $box;
+                }
+            }
+            if (isset($raw[$p . 'MaxW']) && \is_string($raw[$p . 'MaxW']) && preg_match('/^\d{1,4}(\.\d+)?(px|%)$/', trim($raw[$p . 'MaxW']))) {
+                $clean[$p . 'MaxW'] = trim($raw[$p . 'MaxW']);
+            }
+            foreach ([$p . 'Radius' => 999, $p . 'BorderW' => 20] as $nk => $max) {
+                if (isset($raw[$nk]) && is_numeric($raw[$nk]) && (int) $raw[$nk] >= 0) {
+                    $clean[$nk] = min($max, (int) $raw[$nk]);
+                }
+            }
+            if (isset($raw[$p . 'BorderColor']) && \is_string($raw[$p . 'BorderColor']) && preg_match($colorRe, trim($raw[$p . 'BorderColor']))) {
+                $clean[$p . 'BorderColor'] = trim($raw[$p . 'BorderColor']);
+            }
+            if (isset($raw[$p . 'Shadow']) && \in_array($raw[$p . 'Shadow'], ['none', 'sm', 'md', 'lg', 'xl'], true)) {
+                $clean[$p . 'Shadow'] = $raw[$p . 'Shadow'];
+            }
+        }
         $weights = ['100', '200', '300', '400', '500', '600', '700', '800', '900', 'normal', 'bold'];
         foreach ($partPrefixes as $p) {
             foreach (['Color', 'Bg'] as $s) {
@@ -507,6 +769,10 @@ final class InputSanitizer
             }
             if (isset($raw[$p . 'Size']) && is_numeric($raw[$p . 'Size']) && (int) $raw[$p . 'Size'] >= 0 && (int) $raw[$p . 'Size'] <= 400) {
                 $clean[$p . 'Size'] = (int) $raw[$p . 'Size'];
+            }
+            // Top margin may be negative (pull the part up / overlap).
+            if (isset($raw[$p . 'Mt']) && is_numeric($raw[$p . 'Mt']) && abs((int) $raw[$p . 'Mt']) <= 300) {
+                $clean[$p . 'Mt'] = (int) $raw[$p . 'Mt'];
             }
             if (isset($raw[$p . 'Mb']) && is_numeric($raw[$p . 'Mb']) && (int) $raw[$p . 'Mb'] >= 0 && (int) $raw[$p . 'Mb'] <= 300) {
                 $clean[$p . 'Mb'] = (int) $raw[$p . 'Mb'];
@@ -580,16 +846,29 @@ final class InputSanitizer
         }
 
         // ── Gradient background (Elementor-style: linear/radial) ───────
-        foreach (['bgGradFrom', 'bgGradTo'] as $k) {
-            if (isset($raw[$k]) && \is_string($raw[$k]) && preg_match($colorRe, trim($raw[$k]))) {
-                $clean[$k] = trim($raw[$k]);
+        if (isset($raw['btnHoverOpacity']) && is_numeric($raw['btnHoverOpacity'])) {
+            $clean['btnHoverOpacity'] = max(0.0, min(1.0, (float) $raw['btnHoverOpacity']));
+        }
+        // Button hover transition.
+        if (isset($raw['btnTransDuration']) && is_numeric($raw['btnTransDuration']) && (int) $raw['btnTransDuration'] >= 0) {
+            $clean['btnTransDuration'] = min(3000, (int) $raw['btnTransDuration']);
+        }
+        if (isset($raw['btnTransEasing']) && \in_array($raw['btnTransEasing'], ['ease', 'linear', 'ease-in', 'ease-out', 'ease-in-out'], true)) {
+            $clean['btnTransEasing'] = $raw['btnTransEasing'];
+        }
+        // Gradients: background (bgGrad*) and button hover (btnHoverGrad*).
+        foreach (['bgGrad', 'btnHoverGrad'] as $p) {
+            foreach ([$p . 'From', $p . 'To'] as $k) {
+                if (isset($raw[$k]) && \is_string($raw[$k]) && preg_match($colorRe, trim($raw[$k]))) {
+                    $clean[$k] = trim($raw[$k]);
+                }
             }
-        }
-        if (isset($raw['bgGradType']) && \in_array($raw['bgGradType'], ['linear', 'radial'], true)) {
-            $clean['bgGradType'] = $raw['bgGradType'];
-        }
-        if (isset($raw['bgGradAngle']) && is_numeric($raw['bgGradAngle']) && (int) $raw['bgGradAngle'] >= 0 && (int) $raw['bgGradAngle'] <= 360) {
-            $clean['bgGradAngle'] = (int) $raw['bgGradAngle'];
+            if (isset($raw[$p . 'Type']) && \in_array($raw[$p . 'Type'], ['linear', 'radial'], true)) {
+                $clean[$p . 'Type'] = $raw[$p . 'Type'];
+            }
+            if (isset($raw[$p . 'Angle']) && is_numeric($raw[$p . 'Angle']) && (int) $raw[$p . 'Angle'] >= 0 && (int) $raw[$p . 'Angle'] <= 360) {
+                $clean[$p . 'Angle'] = (int) $raw[$p . 'Angle'];
+            }
         }
 
         // ── Background overlay (color | gradient | image, above bg, below text) ──

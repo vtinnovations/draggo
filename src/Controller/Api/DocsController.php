@@ -21,6 +21,7 @@ use Vtinnovations\Draggo\Docs\DocChatService;
 use Vtinnovations\Draggo\Docs\DocGenerator;
 use Vtinnovations\Draggo\Exception\AccessDeniedException;
 use Vtinnovations\Draggo\Security\RequestGuard;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Backend-only docs + grounded help chatbot for the editor. GET returns the
@@ -69,7 +70,7 @@ final class DocsController
         if (!$this->chat->isReady()) {
             return new JsonResponse([
                 'ready' => false,
-                'text' => 'Die KI ist nicht konfiguriert. Hinterlege einen API-Schlüssel unter Backend → Draggo → Einstellungen. Die Doku links kannst du auch ohne KI durchsuchen.',
+                'text' => Lang::t('docs_ai_not_configured'),
                 'sources' => [],
             ]);
         }
@@ -89,13 +90,13 @@ final class DocsController
         }
         $history = \array_slice($history, -self::MAX_HISTORY);
         if ($history === []) {
-            return new JsonResponse(['error' => ['code' => 'empty', 'message' => 'Keine Frage.']], Response::HTTP_BAD_REQUEST);
+            return new JsonResponse(['error' => ['code' => 'empty', 'message' => Lang::t('docs_no_question')]], Response::HTTP_BAD_REQUEST);
         }
 
         try {
             $res = $this->chat->answer($history, $this->lang($request));
         } catch (\Throwable $e) {
-            return new JsonResponse(['ready' => true, 'text' => 'Fehler bei der KI-Anfrage: ' . $e->getMessage(), 'sources' => []]);
+            return new JsonResponse(['ready' => true, 'text' => Lang::t('docs_ai_error', $e->getMessage()), 'sources' => []]);
         }
 
         return new JsonResponse(['ready' => true, 'text' => $res['text'], 'sources' => $res['sources']]);

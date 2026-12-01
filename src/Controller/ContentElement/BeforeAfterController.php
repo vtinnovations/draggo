@@ -19,6 +19,7 @@ use Contao\CoreBundle\Framework\ContaoFramework;
 use Contao\CoreBundle\Twig\FragmentTemplate;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Before/After (interactive): two images with a draggable divider to compare
@@ -44,8 +45,8 @@ class BeforeAfterController extends AbstractDraggoElementController
             return new Response('');
         }
         $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $lblB = $e(trim((string) ($model->draggo_ba_lblbefore ?? 'Vorher')));
-        $lblA = $e(trim((string) ($model->draggo_ba_lblafter ?? 'Nachher')));
+        $lblB = $e(trim((string) ($model->draggo_ba_lblbefore ?? Lang::t('fe_ba_before'))));
+        $lblA = $e(trim((string) ($model->draggo_ba_lblafter ?? Lang::t('fe_ba_after'))));
 
         [$idAttr, $cls] = $this->draggoScope($model);
         $scope = '.draggo-el-' . (int) $model->id;
@@ -62,7 +63,7 @@ class BeforeAfterController extends AbstractDraggoElementController
             . '<div class="draggo-ba-img draggo-ba-after"><img src="' . $e($after) . '" alt="' . $lblA . '" loading="lazy"><span class="draggo-ba-lbl draggo-ba-lbl-a">' . $lblA . '</span></div>'
             . '<div class="draggo-ba-img draggo-ba-before"><img src="' . $e($before) . '" alt="' . $lblB . '" loading="lazy"><span class="draggo-ba-lbl draggo-ba-lbl-b">' . $lblB . '</span></div>'
             . '<div class="draggo-ba-divider" aria-hidden="true"><span class="draggo-ba-handle"></span></div>'
-            . '<input type="range" min="0" max="100" value="50" class="draggo-ba-range" aria-label="Vorher/Nachher Vergleich">'
+            . '<input type="range" min="0" max="100" value="50" class="draggo-ba-range" aria-label="' . Lang::t('fe_ba_compare') . '">'
             . '</div>' . $script,
         );
     }

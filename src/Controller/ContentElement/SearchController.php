@@ -21,6 +21,7 @@ use Contao\CoreBundle\Twig\FragmentTemplate;
 use Contao\PageModel;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Search box (Tier 5): a GET form that submits "keywords" to a chosen results
@@ -55,8 +56,8 @@ class SearchController extends AbstractDraggoElementController
                 }
             }
         }
-        $placeholder = $e(trim((string) ($model->draggo_se_ph ?? '')) ?: 'Suchen …');
-        $btn = $e(trim((string) ($model->draggo_se_btn ?? '')) ?: 'Suchen');
+        $placeholder = $e(trim((string) ($model->draggo_se_ph ?? '')) ?: Lang::t('fe_search_placeholder'));
+        $btn = $e(trim((string) ($model->draggo_se_btn ?? '')) ?: Lang::t('fe_search_button'));
 
         [$idAttr, $cls] = $this->draggoScope($model);
 

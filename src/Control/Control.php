@@ -20,7 +20,7 @@ namespace Vtinnovations\Draggo\Control;
  * generation), `responsive` (Phase F) and `dynamic` (Tier 3) without changing
  * the renderer contract.
  *
- * Common $opts keys: default, condition ({field, op:'truthy'|'eq'|'neq', value}),
+ * Common $opts keys: default, condition ({field, op:'truthy'|'eq'|'neq'|'in' (value = list), value}),
  * placeholder, min, max, step, units, responsive (bool), help.
  *
  * @phpstan-type ControlArray array<string,mixed>
@@ -76,10 +76,24 @@ final class Control
         return self::make($key, ControlType::ICON, $label, $opts);
     }
 
+    /** Image picker (file manager, images only; value = files/… path). @param array<string,mixed> $opts @return array<string,mixed> */
+    public static function image(string $key, string $label, array $opts = []): array
+    {
+        return self::make($key, ControlType::MEDIA, $label, $opts + ['accept' => 'image']);
+    }
+
     /** @param array<string,mixed> $opts @return array<string,mixed> */
     public static function length(string $key, string $label, array $opts = []): array
     {
-        return self::make($key, ControlType::LENGTH, $label, array_merge(['units' => ['px', '%', 'rem', 'em', 'vh', 'vw']], $opts));
+        // Position offsets also accept "auto" (e.g. clearing `left` in the
+        // mobile tab so an element anchors right instead). It is offered as a
+        // unit because the value box is a number input — without it the panel
+        // could not express "auto" and, worse, dropped a stored one on save.
+        $units = str_starts_with($key, 'pos')
+            ? ['px', '%', 'rem', 'em', 'vh', 'vw', 'auto']
+            : ['px', '%', 'rem', 'em', 'vh', 'vw'];
+
+        return self::make($key, ControlType::LENGTH, $label, array_merge(['units' => $units], $opts));
     }
 
     /** @param array<string,mixed> $opts @return array<string,mixed> */

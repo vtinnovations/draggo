@@ -77,8 +77,16 @@ final class ContainerLayoutListener
             }
 
             // Boxed: children fill up to 1140px (only meaningful in column mode).
+            // border-box: a child's own padding/border counts INSIDE the 1140px
+            // (content-box made a 30px-padded child 1200px wide).
             if ($boxed && $display === '') {
-                $css .= '.draggo-art-' . $id . ' > *{width:100%;max-width:1140px;}';
+                $css .= '.draggo-art-' . $id . ' > *{width:100%;max-width:' . $this->compiler->boxedMaxWidth($decoded) . ';box-sizing:border-box;}';
+                // Below the boxed width the content would touch the screen
+                // edges. Default side breathing room — only when the user set
+                // no horizontal padding (base or per device) themselves.
+                if (!$this->hasSidePadding($decoded)) {
+                    $css .= '@media (max-width:1199px){.draggo-art-' . $id . '{padding-left:20px;padding-right:20px;}}';
+                }
             }
         }
 
@@ -98,5 +106,31 @@ final class ContainerLayoutListener
             'none' => '0', 'xs' => '.25rem', 's' => '.5rem', 'm' => '1rem', 'l' => '2rem', 'xl' => '3rem',
         ][(string) $gap] ?? '';
     }
-}
 
+    /**
+     * Did the user give this container horizontal padding (base layout or a
+     * tablet/mobile override)? Then the small-screen default stays out.
+     *
+     * @param array<string,mixed> $l
+     */
+    private function hasSidePadding(array $l): bool
+    {
+        $layers = [$l];
+        foreach (['tablet', 'mobile'] as $bp) {
+            if (\is_array($l['responsive'][$bp] ?? null)) {
+                $layers[] = $l['responsive'][$bp];
+            }
+        }
+        foreach ($layers as $layer) {
+            if ((string) ($layer['padding'] ?? '') !== '') {
+                return true;
+            }
+            $box = $layer['paddingBox'] ?? null;
+            if (\is_array($box) && (is_numeric($box['left'] ?? '') || is_numeric($box['right'] ?? ''))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

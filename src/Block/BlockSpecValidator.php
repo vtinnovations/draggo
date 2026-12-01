@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Vtinnovations\Draggo\Block;
 
 use Vtinnovations\Draggo\Exception\InvalidInputException;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Hard validation for an AI-generated BlockSpec. Rejects (never "repairs with
@@ -23,7 +24,7 @@ use Vtinnovations\Draggo\Exception\InvalidInputException;
  */
 final class BlockSpecValidator
 {
-    public const FIELD_TYPES = ['text', 'textarea', 'richtext', 'image', 'images', 'url', 'bool', 'select', 'number', 'range', 'color', 'icon', 'list', 'pairs', 'accordion', 'iconlinks'];
+    public const FIELD_TYPES = ['text', 'textarea', 'richtext', 'image', 'images', 'url', 'bool', 'select', 'number', 'range', 'color', 'icon', 'list', 'pairs', 'details', 'accordion', 'iconlinks'];
 
     /** Style keys the generator may request the editor to expose. */
     public const STYLE_OPTIONS = ['bg', 'color', 'padding', 'margin', 'align', 'border', 'radius', 'shadow', 'maxWidth', 'minHeight', 'animation'];
@@ -43,13 +44,13 @@ final class BlockSpecValidator
         $spec = BlockSpec::fromArray($raw);
 
         if (!preg_match('/^[a-z][a-z0-9_]{1,40}$/', $spec->type) || \in_array($spec->type, self::RESERVED, true)) {
-            throw new InvalidInputException('Ungültiger Typ-Schlüssel (a–z, 0–9, _, 2–41 Zeichen, nicht reserviert).');
+            throw new InvalidInputException(Lang::t('err_blocktype_key'));
         }
         if (trim($spec->label) === '') {
-            throw new InvalidInputException('Label fehlt.');
+            throw new InvalidInputException(Lang::t('err_block_label_missing'));
         }
         if ($spec->fields === [] || \count($spec->fields) > 20) {
-            throw new InvalidInputException('1 bis 20 Felder erforderlich.');
+            throw new InvalidInputException(Lang::t('err_block_field_count'));
         }
 
         $seen = [];
@@ -57,20 +58,20 @@ final class BlockSpecValidator
         foreach ($spec->fields as $f) {
             $name = (string) $f['name'];
             if (!preg_match('/^[a-z][a-z0-9_]{0,30}$/', $name)) {
-                throw new InvalidInputException(sprintf('Ungültiger Feldname "%s".', $name));
+                throw new InvalidInputException(Lang::t('err_field_name', $name));
             }
             if (isset($seen[$name])) {
-                throw new InvalidInputException(sprintf('Doppelter Feldname "%s".', $name));
+                throw new InvalidInputException(Lang::t('err_block_field_duplicate', $name));
             }
             $seen[$name] = true;
             if (!\in_array($f['type'], self::FIELD_TYPES, true)) {
-                throw new InvalidInputException(sprintf('Unbekannter Feldtyp "%s".', $f['type']));
+                throw new InvalidInputException(Lang::t('err_block_field_type', (string) $f['type']));
             }
             $cf = ['name' => $name, 'type' => $f['type'], 'label' => trim((string) $f['label']) ?: $name];
             if ($f['type'] === 'select') {
                 $opts = $f['options'] ?? [];
                 if (!\is_array($opts) || $opts === []) {
-                    throw new InvalidInputException(sprintf('Auswahlfeld "%s" braucht Optionen.', $name));
+                    throw new InvalidInputException(Lang::t('err_block_select_options', $name));
                 }
                 $cf['options'] = array_values($opts);
             }
@@ -78,7 +79,7 @@ final class BlockSpecValidator
         }
 
         if (trim($spec->template) === '') {
-            throw new InvalidInputException('Template fehlt.');
+            throw new InvalidInputException(Lang::t('err_block_template_missing'));
         }
 
         // Sandbox compile + dry render with sample data.
@@ -93,6 +94,14 @@ final class BlockSpecValidator
 
         $styleOptions = array_values(array_intersect($spec->styleOptions, self::STYLE_OPTIONS));
 
+        // Stylable parts: part N must be marked with class "dgp-N" in the template
+        // (that's what its Style-tab controls target).
+        foreach ($spec->parts as $i => $part) {
+            if (!preg_match('/(?<![\w-])dgp-' . ($i + 1) . '(?![\w-])/', $spec->template)) {
+                throw new InvalidInputException(Lang::t('err_block_part_class', $part['label'], 'dgp-' . ($i + 1)));
+            }
+        }
+
         return new BlockSpec(
             $spec->type,
             mb_substr(trim($spec->label), 0, 64),
@@ -104,6 +113,7 @@ final class BlockSpecValidator
             mb_substr($spec->icon, 0, 8) ?: '🧩',
             mb_substr($spec->description, 0, 240),
             $this->sanitizeJs($spec->js),
+            $spec->parts,
         );
     }
 
@@ -135,6 +145,7 @@ final class BlockSpecValidator
             // Repeatable structured items: array of {key, value} maps. The
             // template iterates {% for it in fields.NAME %}{{ it.key }}/{{ it.value }}.
             'pairs'     => [['key' => 'Titel 1', 'value' => 'Beschreibung 1'], ['key' => 'Titel 2', 'value' => 'Beschreibung 2']],
+            'details'   => [['key' => 'Titel 1', 'value' => 'Wert 1', 'note' => 'Zusatztext 1'], ['key' => 'Titel 2', 'value' => 'Wert 2', 'note' => '']],
             'accordion' => [['key' => 'Frage 1', 'value' => '<p>Antwort 1</p>'], ['key' => 'Frage 2', 'value' => '<p>Antwort 2</p>']],
             'iconlinks' => [['key' => 'fab fa-facebook', 'value' => '#'], ['key' => 'fab fa-instagram', 'value' => '#']],
             'richtext' => '<p>Beispieltext</p>',
@@ -154,8 +165,11 @@ final class BlockSpecValidator
             return '';
         }
         $raw = preg_replace('#</?\s*style[^>]*>#i', '', $raw) ?? '';
-        $raw = preg_replace('/@import[^;]*;?/i', '', $raw) ?? '';
-        $raw = preg_replace('/(javascript:|expression\s*\(|behavior\s*:|@charset)/i', '', $raw) ?? '';
+        do {
+            $prev = $raw;
+            $raw = preg_replace('/@import[^;]*;?/i', '', $raw) ?? '';
+            $raw = preg_replace('/(javascript:|expression\s*\(|behavior\s*:|@charset)/i', '', $raw) ?? '';
+        } while ($raw !== $prev);
 
         return mb_substr($raw, 0, 8000);
     }

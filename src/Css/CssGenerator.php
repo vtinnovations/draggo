@@ -51,15 +51,27 @@ final class CssGenerator
             'SELECT id FROM tl_article WHERE pid = :pid',
             ['pid' => $pageId],
         );
-        if ($articleIds === []) {
+        // News whose archive uses this page as reader: their body elements
+        // (ptable tl_news) render here too and need their element styles.
+        $newsIds = [];
+        try {
+            $newsIds = $this->connection->fetchFirstColumn(
+                'SELECT n.id FROM tl_news n INNER JOIN tl_news_archive a ON a.id = n.pid WHERE a.jumpTo = :pid',
+                ['pid' => $pageId],
+            );
+        } catch (\Throwable) {
+            // news-bundle not installed
+        }
+        if ($articleIds === [] && $newsIds === []) {
             return ['css' => '', 'fx' => ['anim' => [], 'lightbox' => []]];
         }
 
         $rows = $this->connection->fetchAllAssociative(
             "SELECT id, draggo_layout FROM tl_content
-             WHERE ptable = 'tl_article' AND pid IN (:ids) AND draggo_layout IS NOT NULL AND draggo_layout != ''",
-            ['ids' => array_map('intval', $articleIds)],
-            ['ids' => ArrayParameterType::INTEGER],
+             WHERE ((ptable = 'tl_article' AND pid IN (:ids)) OR (ptable = 'tl_news' AND pid IN (:news)))
+               AND draggo_layout IS NOT NULL AND draggo_layout != ''",
+            ['ids' => array_map('intval', $articleIds) ?: [0], 'news' => array_map('intval', $newsIds) ?: [0]],
+            ['ids' => ArrayParameterType::INTEGER, 'news' => ArrayParameterType::INTEGER],
         );
 
         return $this->buildFromRows($rows);
@@ -127,8 +139,17 @@ final class CssGenerator
                     if ($ov === []) {
                         continue;
                     }
-                    $inline = $this->compiler->compile($ov);
-                    $scoped = $this->compiler->scoped($sel, array_merge($base, $ov), true);
+                    // Offsets alone (e.g. only "left" in the tablet tab) only render
+                    // together with a position → take the base position along.
+                    $ovInline = $ov;
+                    if (!isset($ov['position']) && !empty($base['position'])
+                        && array_intersect_key($ov, array_flip(['posTop', 'posRight', 'posBottom', 'posLeft'])) !== []) {
+                        $ovInline['position'] = $base['position'];
+                    }
+                    [$inline, $scoped] = $this->compiler->withExact($ov, fn (): array => [
+                        $this->compiler->compile($ovInline),
+                        $this->compiler->scoped($sel, array_merge($base, $ov), true),
+                    ]);
                     $inner = ($inline !== '' ? $sel . '{' . $inline . '}' : '') . $scoped;
                     if ($inner !== '') {
                         $css .= '@media (max-width:' . $max . 'px){' . $inner . '}';

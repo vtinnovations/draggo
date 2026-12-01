@@ -69,9 +69,13 @@ final class CssScoper
                 $parts = [];
                 foreach (explode(',', $selector) as $p) {
                     $p = trim($p);
-                    if ($p !== '') {
-                        $parts[] = $scopeSelector . ' ' . $p;
+                    if ($p === '') {
+                        continue;
                     }
+                    // ":scope" = the element's own wrapper (e.g. ":scope{height:100%}").
+                    $parts[] = str_starts_with($p, ':scope')
+                        ? $scopeSelector . substr($p, 6)
+                        : $scopeSelector . ' ' . $p;
                 }
                 $out .= ($parts !== [] ? implode(',', $parts) : $scopeSelector) . '{' . $body . '}';
             }

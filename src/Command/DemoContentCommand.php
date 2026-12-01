@@ -101,11 +101,18 @@ final class DemoContentCommand extends Command
             ];
             $props = [];
             foreach ($fields as $k => $v) {
-                $val = \is_array($v) ? serialize($v) : $v;
-                // File UUIDs are binary → store the STRING UUID in JSON props
-                // (binary would break json_encode); findByUuid accepts both.
-                if (\is_string($val) && !mb_check_encoding($val, 'UTF-8')) {
-                    $val = \Contao\StringUtil::binToUuid($val);
+                if (\is_array($v)) {
+                    array_walk_recursive($v, static function (&$item): void {
+                        if (\is_string($item) && !mb_check_encoding($item, 'UTF-8')) {
+                            $item = \Contao\StringUtil::binToUuid($item);
+                        }
+                    });
+                    $val = serialize($v);
+                } else {
+                    $val = $v;
+                    if (\is_string($val) && !mb_check_encoding($val, 'UTF-8')) {
+                        $val = \Contao\StringUtil::binToUuid($val);
+                    }
                 }
                 if (str_starts_with($k, 'draggo_') && !\in_array($k, $keep, true)) {
                     $props[$k] = $val; // content field → props JSON

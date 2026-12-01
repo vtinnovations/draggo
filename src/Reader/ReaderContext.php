@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Vtinnovations\Draggo\Reader;
 
 use Contao\CoreBundle\Framework\ContaoFramework;
+use Contao\CoreBundle\Security\Authentication\Token\TokenChecker;
 use Contao\Input;
 
 /**
@@ -25,33 +26,55 @@ use Contao\Input;
  */
 final class ReaderContext
 {
-    public function __construct(private readonly ContaoFramework $framework)
+    public function __construct(
+        private readonly ContaoFramework $framework,
+        private readonly ?TokenChecker $tokenChecker = null,
+    ) {
+    }
+
+    /** Published and inside its start/stop window (or backend preview). */
+    private function visible(object $item): bool
     {
+        if ($this->tokenChecker?->isPreviewMode()) {
+            return true;
+        }
+        $now = time();
+
+        return !empty($item->published)
+            && ((string) ($item->start ?? '') === '' || (int) $item->start <= $now)
+            && ((string) ($item->stop ?? '') === '' || (int) $item->stop > $now);
     }
 
     /**
      * @param string $source 'auto' | 'news' | 'event'
      * @return array{0:string,1:object}|null  [type, model] or null
      */
-    public function current(string $source): ?array
+    /** The item alias requested in the URL ('' on a normal page / in the editor). */
+    public function requestedAlias(): string
     {
         $this->framework->initialize();
         /** @var Input $input */
         $input = $this->framework->getAdapter(Input::class);
-        $alias = (string) ($input->get('auto_item') ?: $input->get('items') ?: $input->get('events') ?: '');
+
+        return (string) ($input->get('auto_item') ?: $input->get('items') ?: $input->get('events') ?: '');
+    }
+
+    public function current(string $source): ?array
+    {
+        $alias = $this->requestedAlias();
         if ($alias === '') {
             return null;
         }
 
         if ($source !== 'event' && class_exists(\Contao\NewsModel::class)) {
             $news = $this->framework->getAdapter(\Contao\NewsModel::class)->findByIdOrAlias($alias);
-            if ($news !== null) {
+            if ($news !== null && $this->visible($news)) {
                 return ['news', $news];
             }
         }
         if ($source !== 'news' && class_exists(\Contao\CalendarEventsModel::class)) {
             $event = $this->framework->getAdapter(\Contao\CalendarEventsModel::class)->findByIdOrAlias($alias);
-            if ($event !== null) {
+            if ($event !== null && $this->visible($event)) {
                 return ['event', $event];
             }
         }

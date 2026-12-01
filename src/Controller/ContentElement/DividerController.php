@@ -38,7 +38,9 @@ class DividerController extends AbstractDraggoElementController
         $color = (\is_string($model->draggo_div_color ?? null) && preg_match('/^(#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|var\(--bld-color-[a-z0-9-]+\))$/', (string) $model->draggo_div_color)) ? (string) $model->draggo_div_color : 'currentColor';
 
         $align = \in_array($model->draggo_div_align ?? '', ['left', 'center', 'right'], true) ? $model->draggo_div_align : 'center';
-        $margin = $align === 'left' ? 'margin:0 auto 0 0;' : ($align === 'right' ? 'margin:0 0 0 auto;' : 'margin:0 auto;');
+        // Alignment via the side margins only — a `margin` shorthand here would also
+        // zero top/bottom inline and override the Style tab's margin (spacing).
+        $margin = $align === 'left' ? 'margin-left:0;margin-right:auto;' : ($align === 'right' ? 'margin-left:auto;margin-right:0;' : 'margin-left:auto;margin-right:auto;');
 
         [$idAttr, $cls] = $this->draggoScope($model);
         $text = trim((string) ($model->draggo_div_text ?? ''));

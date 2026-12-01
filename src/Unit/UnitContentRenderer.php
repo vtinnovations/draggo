@@ -95,12 +95,37 @@ final class UnitContentRenderer
             $style .= 'position:sticky;top:0;z-index:99999;';
         }
 
-        // Boxed: centre the content (max 1140px) while the unit stays full-width.
+        // Boxed: centre the content while the unit stays full-width. The width
+        // comes from the chosen container token — hardcoding 1140px here made
+        // a header set to "Site container (1440px)" render narrower than the
+        // page content below it.
         $boxed = ($layout['width'] ?? 'full') === 'boxed' && empty($layout['display']);
         if ($boxed) {
-            $inner = '<div style="width:100%;max-width:1140px;margin:0 auto;">' . $inner . '</div>';
+            $inner = '<div style="width:100%;max-width:' . $this->compiler->boxedMaxWidth($layout) . ';margin:0 auto;">' . $inner . '</div>';
         }
 
-        return '<div class="draggo-unit draggo-unit--' . $type . '" style="' . htmlspecialchars($style, ENT_QUOTES) . '">' . $inner . '</div>';
+        // Advanced panel (same as article containers): user classes / id, plus
+        // custom CSS + per-device visibility scoped to a per-unit hook class.
+        $hook = 'draggo-unit-' . $unitId;
+        $classes = 'draggo-unit draggo-unit--' . $type . ' ' . $hook;
+        $userClass = trim(preg_replace('/[^A-Za-z0-9 _-]/', '', (string) ($layout['cssClass'] ?? '')) ?? '');
+        if ($userClass !== '') {
+            $classes .= ' ' . $userClass;
+        }
+        $userId = preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($layout['cssId'] ?? '')) ?? '';
+        $idAttr = $userId !== '' ? ' id="' . htmlspecialchars($userId, ENT_QUOTES) . '"' : '';
+
+        // Per-device overrides (tablet/mobile padding, background, spacing …).
+        // Page containers get these from ContainerLayoutListener; units emitted
+        // only their base inline style, so everything set in the mobile and
+        // tablet tabs of a header or footer was silently dropped.
+        $unitCss = $this->compiler->responsiveBlock('.' . $hook, $layout)
+            . $this->compiler->customCssScoped('.' . $hook, $layout['customCss'] ?? '')
+            . $this->compiler->visibilityCss('.' . $hook, $layout);
+        if ($unitCss !== '') {
+            $inner = '<style>' . $unitCss . '</style>' . $inner;
+        }
+
+        return '<div class="' . htmlspecialchars($classes, ENT_QUOTES) . '"' . $idAttr . ' style="' . htmlspecialchars($style, ENT_QUOTES) . '">' . $inner . '</div>';
     }
 }

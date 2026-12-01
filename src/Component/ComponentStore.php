@@ -17,6 +17,7 @@ use Doctrine\DBAL\Connection;
 use Vtinnovations\Draggo\Editor\ContentSynchronizer;
 use Vtinnovations\Draggo\Exception\ElementNotFoundException;
 use Vtinnovations\Draggo\Exception\InvalidInputException;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Reusable component library (Tier 4). Stores a portable element field set
@@ -70,7 +71,7 @@ final class ComponentStore
             $eltype = (string) ($data['type'] ?? '');
         }
 
-        $title = trim($title) !== '' ? trim($title) : 'Komponente';
+        $title = trim($title) !== '' ? trim($title) : Lang::t('component_default_title');
         $this->connection->insert('tl_draggo_component', [
             'tstamp'   => $tstamp,
             'title'    => mb_substr($title, 0, 255),
@@ -144,7 +145,7 @@ final class ComponentStore
     {
         $arr = json_decode($json, true);
         if (!\is_array($arr)) {
-            throw new InvalidInputException('Komponente ist beschädigt.');
+            throw new InvalidInputException(Lang::t('err_component_corrupt'));
         }
 
         return $this->dec($arr);

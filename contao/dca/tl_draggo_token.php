@@ -42,7 +42,7 @@ $GLOBALS['TL_DCA']['tl_draggo_token'] = [
         'sorting' => ['sql' => "int(10) unsigned NOT NULL default 0"],
         'type' => [
             'inputType' => 'select',
-            'options'   => ['color', 'space', 'font', 'radius', 'shadow'],
+            'options'   => ['color', 'space', 'font', 'radius', 'shadow', 'container'],
             'eval'      => ['tl_class' => 'w50'],
             'sql'       => "varchar(16) NOT NULL default 'color'",
         ],

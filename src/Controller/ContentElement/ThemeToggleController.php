@@ -18,6 +18,7 @@ use Contao\CoreBundle\DependencyInjection\Attribute\AsContentElement;
 use Contao\CoreBundle\Twig\FragmentTemplate;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Dark/Light theme toggle. A visitor-facing button that flips a manual theme
@@ -67,7 +68,7 @@ class ThemeToggleController extends AbstractDraggoElementController
 
         return new Response(
             '<button type="button" class="' . $classes . '"' . $idAttr
-            . ' data-draggo-theme-toggle aria-label="Hell-/Dunkelmodus umschalten" title="Hell / Dunkel">'
+            . ' data-draggo-theme-toggle aria-label="' . Lang::t('fe_theme_toggle') . '" title="' . Lang::t('fe_theme_toggle_title') . '">'
             . $inner
             . '</button>',
         );

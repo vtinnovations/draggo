@@ -20,6 +20,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Vtinnovations\Draggo\Settings\EditionProfile;
 use Vtinnovations\Draggo\Settings\EditionResolver;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Draggo's three backend modules (Units, AI element types, Settings) stay in
@@ -58,23 +59,32 @@ final class EditionLockListener
         throw new ResponseException($this->gate());
     }
 
-    private function gate(): Response
+    /** The standalone "not licensed" page, shared with ContentEditionLockListener. */
+    public function gate(): Response
     {
         $settingsUrl = $this->router->generate('contao_backend', ['do' => 'settings']);
         $backUrl = $this->router->generate('contao_backend');
 
+        // Trusted language strings; the text carries <strong> markup.
+        $htmlLang = Lang::t('lock_html_lang');
+        $pageTitle = Lang::t('lock_page_title');
+        $heading = Lang::t('lock_none_title');
+        $text = Lang::t('lock_area_text');
+        $toSettings = Lang::t('lock_to_settings');
+        $back = Lang::t('lock_back');
+
         $html = <<<HTML
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><title>Draggo — Lizenz erforderlich</title>
+<html lang="{$htmlLang}"><head><meta charset="utf-8"><title>{$pageTitle}</title>
 <style>body{font:16px/1.6 system-ui,sans-serif;background:#0f1115;color:#e6e9ef;margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh}
 .b{max-width:32rem;padding:2rem;background:#171a21;border:1px solid #2a2f3a;border-radius:12px}
 h1{margin:0 0 .5rem;font-size:1.25rem}a{color:#7c3aed}
 .back{display:inline-block;margin-top:1.25rem;font-size:.9rem;opacity:.75}</style>
 </head><body><div class="b">
-<h1>Draggo ist nicht lizenziert</h1>
-<p>Dieser Bereich ist gesperrt, bis eine gültige Lizenz hinterlegt ist. Trage einen Lizenzschlüssel unter <strong>Einstellungen → Draggo Licence management</strong> ein.</p>
-<p><a href="{$this->esc($settingsUrl)}">Zu den Einstellungen →</a></p>
-<a class="back" href="{$this->esc($backUrl)}">← Zurück zur Übersicht</a>
+<h1>{$heading}</h1>
+<p>{$text}</p>
+<p><a href="{$this->esc($settingsUrl)}">{$toSettings}</a></p>
+<a class="back" href="{$this->esc($backUrl)}">{$back}</a>
 </div></body></html>
 HTML;
 

@@ -16,6 +16,7 @@ namespace Vtinnovations\Draggo\Nav;
 use Contao\CoreBundle\Framework\ContaoFramework;
 use Contao\PageModel;
 use Doctrine\DBAL\Connection;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Renders the Contao page-tree navigation as a nested list for the Draggo
@@ -59,14 +60,14 @@ final class NavRenderer
         $list = $this->buildLevel($startPid, $levels);
         if ($list === '') {
             // Visible hint instead of silent emptiness (helps diagnose setup).
-            return '<nav class="' . $cls . '"' . $idAttr . '><em style="opacity:.6">Keine Navigationspunkte gefunden (Start-Seite prüfen).</em></nav>';
+            return '<nav class="' . $cls . '"' . $idAttr . '><em style="opacity:.6">' . Lang::t('fe_nav_empty') . '</em></nav>';
         }
 
         // The toggle is always rendered (hidden by default; shown by the
         // hamburger preset OR the responsive-drawer media query). Icon = chosen
         // library/FA icon, else a default bars glyph.
         $icon = $toggleIcon !== '' ? $toggleIcon : '☰';
-        $toggle = '<button type="button" class="draggo-nav-toggle" aria-label="Menü" aria-expanded="false">' . $icon . '</button>';
+        $toggle = '<button type="button" class="draggo-nav-toggle" aria-label="' . Lang::t('fe_nav_menu') . '" aria-expanded="false">' . $icon . '</button>';
 
         // Styles/JS ship as draggo-frontend.css/js (loaded on every page +
         // in the editor canvas) so presets render reliably everywhere.

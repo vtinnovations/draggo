@@ -122,6 +122,34 @@ final class HostInventory
     }
 
     /**
+     * Whether this installation actually serves the given exact host.
+     *
+     * Wider than {@see configured()} by exactly one entry: the host the current
+     * request arrived at. A withdrawal names the host it is withdrawing, and
+     * that host has by then been removed from the signed set, so it cannot be
+     * recognised through the signed set the way an ordinary update is. What it
+     * can be checked against is whether this installation answers to that name
+     * at all — which is what stops one site's withdrawal from being replayed at
+     * another.
+     *
+     * Not an authentication step and never used as one: the packet is already
+     * cryptographically authenticated by the time this is asked, and a request
+     * host a caller could set only ever narrows what an authentic packet may do
+     * here. A Contao instance whose root pages declare `example.com` still
+     * serves `www.example.com`, and the registry addresses whichever of the two
+     * the site actually answers on, so the request host is the only thing that
+     * knows which one that was.
+     */
+    public function owns(string $host): bool
+    {
+        if (\in_array($host, $this->configured(), true)) {
+            return true;
+        }
+
+        return '' !== $host && $host === $this->currentHost();
+    }
+
+    /**
      * Exact set intersection between the configured inventory and a signed host
      * set. One match is enough to authorise the instance; zero matches means
      * this installation is not covered.

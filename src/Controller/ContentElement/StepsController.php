@@ -36,7 +36,8 @@ class StepsController extends AbstractDraggoElementController
         $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
         $li = '';
-        $n = 0;
+        $start = max(1, (int) ($model->draggo_stp_start ?? 1));
+        $n = $start - 1;
         foreach ($rows as $row) {
             $title = trim((string) ($row['key'] ?? ''));
             $text = trim((string) ($row['value'] ?? ''));
@@ -51,12 +52,12 @@ class StepsController extends AbstractDraggoElementController
                 . ($text !== '' ? '<div class="draggo-step-text">' . nl2br($e($text)) . '</div>' : '')
                 . '</div></li>';
         }
-        if ($n === 0) {
+        if ($n === $start - 1) {
             return new Response('');
         }
 
         [$idAttr, $cls] = $this->draggoScope($model);
 
-        return new Response('<ol class="' . trim('draggo-steps ' . $cls) . '"' . $idAttr . '>' . $li . '</ol>');
+        return new Response('<ol class="' . trim('draggo-steps ' . $cls) . '"' . $idAttr . ($start > 1 ? ' start="' . $start . '"' : '') . '>' . $li . '</ol>');
     }
 }

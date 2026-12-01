@@ -43,10 +43,15 @@ class NavController extends AbstractDraggoElementController
 
         // Hamburger/toggle icon comes from the element's style layout (Style tab).
         $iconKey = '';
+        $extraCls = '';
         if (!empty($model->draggo_layout)) {
             $layout = json_decode((string) $model->draggo_layout, true);
             if (\is_array($layout) && !empty($layout['navHamburgerIcon'])) {
                 $iconKey = (string) $layout['navHamburgerIcon'];
+            }
+            // Mobile drawer also shows the header's button(s) (cloned by frontend JS).
+            if (\is_array($layout) && !empty($layout['navDrawerCta'])) {
+                $extraCls = ' draggo-nav--cta';
             }
         }
         $iconHtml = IconLibrary::render($iconKey !== '' ? $iconKey : 'menu');
@@ -55,7 +60,7 @@ class NavController extends AbstractDraggoElementController
             (int) ($model->draggo_nav_root ?? 0),
             (int) ($model->draggo_nav_levels ?? 1),
             (string) ($model->draggo_nav_preset ?? 'horizontal'),
-            (string) ($cssID[1] ?? ''),
+            (string) ($cssID[1] ?? '') . $extraCls,
             (string) ($cssID[0] ?? ''),
             $iconHtml,
         ));

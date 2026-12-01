@@ -27,7 +27,7 @@ PaletteManipulator::create()
 $GLOBALS['TL_DCA']['tl_user_group']['fields']['draggo_perms'] = [
     'inputType' => 'checkbox',
     'multiple'  => true,
-    'options'   => ['ai_use', 'ai_delete'],
+    'options'   => ['globals', 'ai_use', 'ai_delete'],
     'reference' => &$GLOBALS['TL_LANG']['tl_user_group']['draggo_perms_ref'],
     'eval'      => ['multiple' => true],
     'sql'       => 'blob NULL',

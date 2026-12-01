@@ -19,6 +19,7 @@ use Contao\CoreBundle\DependencyInjection\Attribute\AsContentElement;
 use Contao\CoreBundle\Twig\FragmentTemplate;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Alert / notice box (Tier 2): four semantic variants + optional title and a
@@ -61,7 +62,7 @@ class AlertController extends AbstractDraggoElementController
             . ($title !== '' ? '<p class="draggo-alert-title">' . $e($title) . '</p>' : '')
             . ($text !== '' ? '<div class="draggo-alert-text">' . $this->richText($text) . '</div>' : '')
             . '</div>';
-        $close = $dismiss ? '<button type="button" class="draggo-alert-close" aria-label="Schließen">×</button>' : '';
+        $close = $dismiss ? '<button type="button" class="draggo-alert-close" aria-label="' . Lang::t('fe_close') . '">×</button>' : '';
 
         return new Response(
             '<div class="' . trim('draggo-alert draggo-alert--' . $type . $iconCls . ' ' . $cls) . '"' . $idAttr . ' role="alert">' . $icon . $body . $close . '</div>',

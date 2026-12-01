@@ -19,6 +19,7 @@ use Contao\CoreBundle\DependencyInjection\Attribute\AsContentElement;
 use Contao\CoreBundle\Twig\FragmentTemplate;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Page Title (Tier 4, Theme-Builder): outputs the CURRENT page's title /
@@ -44,7 +45,7 @@ class PageTitleController extends AbstractDraggoElementController
             }
         }
         if ($value === '') {
-            $value = '[Seitentitel]';
+            $value = '[' . Lang::t('fe_ph_page_title') . ']';
         }
         $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 

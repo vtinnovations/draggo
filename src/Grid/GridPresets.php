@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Vtinnovations\Draggo\Grid;
 
+use Vtinnovations\Draggo\I18n\Lang;
+
 /**
  * The predefined grid structures offered in the editor, plus the parser for
  * the "custom" choice. Widths are Bootstrap column units (1..12) per column;
@@ -153,7 +155,8 @@ final class GridPresets
      */
     public static function choices(): array
     {
-        return [...array_keys(self::PRESETS), 'custom'];
+        // 'wrapper' = a plain single <div> (Structures → Wrapper), not a grid row.
+        return [...array_keys(self::PRESETS), 'custom', 'wrapper'];
     }
 
     /**
@@ -180,10 +183,16 @@ final class GridPresets
     public static function labels(): array
     {
         $labels = [];
+        // The German labels above are the source strings; the language file
+        // carries the translated ones (grid_preset_<key with _ for ->).
         foreach (self::PRESETS as $key => $data) {
-            $labels[$key] = $data['label'];
+            // (string): the "1" preset key is an int array key in PHP.
+            $langKey = 'grid_preset_' . str_replace('-', '_', (string) $key);
+            $label = Lang::t($langKey);
+            $labels[$key] = $label !== $langKey ? $label : $data['label'];
         }
-        $labels['custom'] = 'Benutzerdefiniert';
+        $label = Lang::t('grid_preset_custom');
+        $labels['custom'] = $label !== 'grid_preset_custom' ? $label : 'Benutzerdefiniert';
 
         return $labels;
     }

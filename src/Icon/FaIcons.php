@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Vtinnovations\Draggo\Icon;
 
+use Vtinnovations\Draggo\I18n\Lang;
+
 /**
  * Font Awesome (Free) integration as an OPTIONAL icon source next to the
  * built-in inline-SVG IconLibrary. Icons are stored as a FA class string
@@ -42,7 +44,7 @@ final class FaIcons
 
         return [
             [
-                'label' => 'Allgemein',
+                'label' => Lang::t('fa_group_general'),
                 'icons' => array_map($solid, [
                     'home', 'user', 'users', 'cog', 'search', 'bars', 'times', 'check',
                     'plus', 'minus', 'info-circle', 'question-circle', 'check-circle', 'times-circle',
@@ -51,7 +53,7 @@ final class FaIcons
                 ]),
             ],
             [
-                'label' => 'Pfeile',
+                'label' => Lang::t('fa_group_arrows'),
                 'icons' => array_map($solid, [
                     'arrow-right', 'arrow-left', 'arrow-up', 'arrow-down', 'chevron-right', 'chevron-left',
                     'chevron-up', 'chevron-down', 'angle-double-right', 'angle-double-left', 'redo',
@@ -59,21 +61,21 @@ final class FaIcons
                 ]),
             ],
             [
-                'label' => 'Kontakt & Ort',
+                'label' => Lang::t('fa_group_contact'),
                 'icons' => array_map($solid, [
                     'envelope', 'phone', 'mobile-alt', 'map-marker-alt', 'map', 'map-pin', 'compass',
                     'paper-plane', 'at', 'address-book', 'comment', 'comments', 'headset',
                 ]),
             ],
             [
-                'label' => 'Medien',
+                'label' => Lang::t('fa_group_media'),
                 'icons' => array_map($solid, [
                     'play', 'pause', 'stop', 'forward', 'backward', 'volume-up', 'volume-mute',
                     'image', 'images', 'video', 'camera', 'music', 'microphone', 'film', 'photo-video',
                 ]),
             ],
             [
-                'label' => 'Commerce & Zeit',
+                'label' => Lang::t('fa_group_commerce'),
                 'icons' => array_map($solid, [
                     'shopping-cart', 'shopping-bag', 'credit-card', 'tag', 'tags', 'percent',
                     'truck', 'box', 'wallet', 'coins', 'euro-sign', 'calendar', 'calendar-alt', 'clock',
@@ -81,7 +83,7 @@ final class FaIcons
                 ]),
             ],
             [
-                'label' => 'Dateien & Web',
+                'label' => Lang::t('fa_group_files'),
                 'icons' => array_map($solid, [
                     'file', 'file-alt', 'file-pdf', 'folder', 'folder-open', 'paperclip', 'print',
                     'cloud', 'cloud-upload-alt', 'cloud-download-alt', 'database', 'globe', 'link', 'wifi',
@@ -89,7 +91,7 @@ final class FaIcons
                 ]),
             ],
             [
-                'label' => 'Business & Symbole',
+                'label' => Lang::t('fa_group_business'),
                 'icons' => array_map($solid, [
                     'briefcase', 'chart-line', 'chart-pie', 'chart-bar', 'building', 'industry',
                     'handshake', 'shield-alt', 'award', 'certificate', 'graduation-cap', 'book',
@@ -97,7 +99,7 @@ final class FaIcons
                 ]),
             ],
             [
-                'label' => 'Marken (Social)',
+                'label' => Lang::t('fa_group_brands_social'),
                 'icons' => array_map($brand, [
                     'facebook-f', 'facebook', 'instagram', 'twitter', 'linkedin-in', 'linkedin',
                     'youtube', 'whatsapp', 'tiktok', 'pinterest', 'xing', 'github', 'vimeo-v',
@@ -152,6 +154,14 @@ final class FaIcons
                 $raw = ltrim($raw, "\xEF\xBB\xBF"); // strip UTF-8 BOM if any
                 $list = json_decode($raw, true);
                 if (\is_array($list) && $list !== []) {
+                    // The generated file names the brands group in German.
+                    $brands = Lang::t('fa_group_brands');
+                    foreach ($list as $i => $it) {
+                        if (\is_array($it) && ($it['group'] ?? null) === 'Marken') {
+                            $list[$i]['group'] = $brands;
+                        }
+                    }
+
                     return $list;
                 }
             }

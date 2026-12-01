@@ -69,7 +69,7 @@
 
         var head = document.createElement('div');
         head.className = 'draggo-be-col-head';
-        head.textContent = 'Spalte · ' + Math.round(pct) + '%';
+        head.textContent = (/^de/i.test(document.documentElement.lang || '') ? 'Spalte' : 'Column') + ' · ' + Math.round(pct) + '%';
         col.appendChild(head);
 
         colNodes.forEach(function (li) { col.appendChild(li); });

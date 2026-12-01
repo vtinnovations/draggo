@@ -49,6 +49,7 @@ final class GoogleFontsListener
     {
         $blob = '';
         $values = [];
+        $tokens = [];
 
         try {
             $articleIds = array_map('intval', $this->connection->fetchFirstColumn(
@@ -72,16 +73,16 @@ final class GoogleFontsListener
             $blob .= implode("\n", $this->connection->fetchFirstColumn(
                 "SELECT draggo_layout FROM tl_content WHERE ptable = 'tl_draggo_unit'",
             ));
-            $values = array_merge($values, $this->connection->fetchFirstColumn(
+            $tokens = $this->connection->fetchFirstColumn(
                 "SELECT value FROM tl_draggo_token WHERE type = 'font'",
-            ));
+            );
         } catch (\Throwable) {
             // tables/columns not migrated yet
         }
 
         $values = array_merge($values, $this->defaultFontValues());
 
-        return array_values(array_unique(array_merge(GoogleFonts::fromBlob($blob), GoogleFonts::extract($values))));
+        return array_values(array_unique(array_merge(GoogleFonts::fromBlob($blob), GoogleFonts::extract($values), GoogleFonts::fromTokens($tokens))));
     }
 
     /** Google families used inside a single unit (for the editor preview). */
@@ -89,18 +90,19 @@ final class GoogleFontsListener
     {
         $blob = '';
         $values = [];
+        $tokens = [];
         try {
             $blob .= (string) $this->connection->fetchOne('SELECT draggo_layout FROM tl_draggo_unit WHERE id = :id', ['id' => $unitId]);
             $blob .= implode("\n", $this->connection->fetchFirstColumn(
                 "SELECT draggo_layout FROM tl_content WHERE ptable = 'tl_draggo_unit' AND pid = :id",
                 ['id' => $unitId],
             ));
-            $values = $this->connection->fetchFirstColumn("SELECT value FROM tl_draggo_token WHERE type = 'font'");
+            $tokens = $this->connection->fetchFirstColumn("SELECT value FROM tl_draggo_token WHERE type = 'font'");
         } catch (\Throwable) {
         }
         $values = array_merge($values, $this->defaultFontValues());
 
-        return array_values(array_unique(array_merge(GoogleFonts::fromBlob($blob), GoogleFonts::extract($values))));
+        return array_values(array_unique(array_merge(GoogleFonts::fromBlob($blob), GoogleFonts::extract($values), GoogleFonts::fromTokens($tokens))));
     }
 
     /** @return list<string> */

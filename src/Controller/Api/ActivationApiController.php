@@ -24,6 +24,7 @@ use Symfony\Component\Security\Csrf\CsrfToken;
 use Vtinnovations\Draggo\Agent\RegistryClient;
 use Vtinnovations\Draggo\Settings\ActivationStore;
 use Vtinnovations\Draggo\Settings\EditionResolver;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * The three administrator actions behind the licence section in
@@ -61,7 +62,7 @@ final class ActivationApiController
         $key = trim((string) $request->request->get('draggo_licence_key', ''));
 
         if ('' === $key) {
-            return $this->back($request, 'error', 'Bitte einen Lizenzschlüssel eingeben.');
+            return $this->back($request, 'error', Lang::t('licence_err_key_missing'));
         }
 
         return $this->report($request, $this->registry->activate($key));
@@ -96,8 +97,8 @@ final class ActivationApiController
         $this->resolver->forget();
 
         return $cleared
-            ? $this->back($request, 'confirmation', 'Lizenz entfernt. Draggo ist gesperrt, Ihre Inhalte bleiben unverändert.')
-            : $this->back($request, 'error', 'Lizenz konnte nicht entfernt werden.');
+            ? $this->back($request, 'confirmation', Lang::t('licence_removed'))
+            : $this->back($request, 'error', Lang::t('licence_err_remove'));
     }
 
     /**
@@ -133,12 +134,12 @@ final class ActivationApiController
     private function report(Request $request, array $outcome): Response
     {
         [$type, $message] = match ($outcome['status']) {
-            RegistryClient::OK => ['confirmation', 'Lizenz aktiv. Draggo ist freigeschaltet.'],
-            RegistryClient::DENIED => ['error', 'Der Lizenzschlüssel wurde nicht akzeptiert. Bitte Schlüssel und Domain prüfen (v-t.one).'],
-            RegistryClient::UNAVAILABLE => ['error', 'Lizenzserver derzeit nicht erreichbar. Die bestehende Lizenz bleibt unverändert.'],
-            RegistryClient::STALE => ['error', 'Die Antwort war älter als der lokale Stand und wurde verworfen.'],
-            RegistryClient::NO_DOMAIN => ['error', 'Für diese Installation ist keine Domain hinterlegt. Bitte im Startpunkt der Website eine Domain eintragen.'],
-            default => ['error', 'Die Lizenz konnte nicht überprüft werden.'],
+            RegistryClient::OK => ['confirmation', Lang::t('licence_activated')],
+            RegistryClient::DENIED => ['error', Lang::t('licence_err_denied')],
+            RegistryClient::UNAVAILABLE => ['error', Lang::t('licence_err_unavailable')],
+            RegistryClient::STALE => ['error', Lang::t('licence_err_stale')],
+            RegistryClient::NO_DOMAIN => ['error', Lang::t('licence_err_no_domain')],
+            default => ['error', Lang::t('licence_err_unknown')],
         };
 
         return $this->back($request, $type, $message);

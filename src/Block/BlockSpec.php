@@ -38,6 +38,8 @@ final class BlockSpec
         public readonly string $icon = '🧩',
         public readonly string $description = '',
         public readonly string $js = '',
+        /** Stylable parts: part N (1-based) = elements with class "dgp-N" in the template. @var list<array{label:string,kind:string}> */
+        public readonly array $parts = [],
     ) {
     }
 
@@ -89,8 +91,32 @@ final class BlockSpec
             (string) ($a['icon'] ?? 'fas fa-cube'),
             (string) ($a['description'] ?? ''),
             (string) ($a['js'] ?? ''),
+            self::partsFrom($a['parts'] ?? []),
         );
     }
+
+    /** @return list<array{label:string,kind:string}> */
+    public static function partsFrom(mixed $raw): array
+    {
+        $out = [];
+        foreach (\is_array($raw) ? $raw : [] as $p) {
+            if (!\is_array($p)) {
+                continue;
+            }
+            $label = trim((string) ($p['label'] ?? ''));
+            if ($label === '') {
+                continue;
+            }
+            $out[] = ['label' => mb_substr($label, 0, 40), 'kind' => ($p['kind'] ?? '') === 'box' ? 'box' : 'text'];
+            if (\count($out) >= self::MAX_PARTS) {
+                break;
+            }
+        }
+
+        return $out;
+    }
+
+    public const MAX_PARTS = 12;
 
     /** @return array<string,mixed> */
     public function toArray(): array
@@ -106,6 +132,7 @@ final class BlockSpec
             'icon'         => $this->icon,
             'description'  => $this->description,
             'js'           => $this->js,
+            'parts'        => $this->parts,
         ];
     }
 

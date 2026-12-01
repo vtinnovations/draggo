@@ -15,8 +15,7 @@ namespace Vtinnovations\Draggo\EventListener;
 
 use Contao\CoreBundle\DependencyInjection\Attribute\AsHook;
 use Vtinnovations\Draggo\Css\CssGenerator;
-use Vtinnovations\Draggo\Settings\EditionProfile;
-use Vtinnovations\Draggo\Settings\EditionResolver;
+use Vtinnovations\Draggo\Draggo;
 use Vtinnovations\Draggo\Token\DefaultsStore;
 use Vtinnovations\Draggo\Token\TokenStore;
 
@@ -36,12 +35,8 @@ use Vtinnovations\Draggo\Token\TokenStore;
 #[AsHook('outputFrontendTemplate')]
 final class ElementStyleListener
 {
-    /** Bump when the FE runtime/assets change so caches refresh. */
-    private const RUNTIME_VERSION = '20260627fe3';
-
     public function __construct(
         private readonly CssGenerator $cssGenerator,
-        private readonly EditionResolver $edition,
         private readonly string $projectDir = '',
         private readonly string $bootstrapMode = 'grid',
         private readonly ?TokenStore $tokens = null,
@@ -51,13 +46,10 @@ final class ElementStyleListener
 
     public function __invoke(string $buffer, string $template): string
     {
-        // Never licensed: inject nothing — the elements render empty anyway, so
-        // their CSS/JS would be dead weight. An expired licence still gets the
-        // assets, otherwise the (still rendering) live site would lose its
-        // styling and look broken.
-        if (!$this->edition->profile()->allows(EditionProfile::CAP_EDITOR)) {
-            return $buffer;
-        }
+        // Licence state is deliberately NOT checked here: the frontend assets
+        // (element CSS/JS, global tokens + default styles) are what keeps the
+        // existing live site looking and working as built. An inactive licence
+        // only disables editing.
 
         // Only full HTML page documents.
         if (stripos($buffer, '</body>') === false) {
@@ -69,7 +61,7 @@ final class ElementStyleListener
             return $buffer;
         }
 
-        $v = self::RUNTIME_VERSION;
+        $v = Draggo::ASSET_VERSION;
 
         // ── <head>: stylesheets ──────────────────────────────────────────
         $head = '';
@@ -102,8 +94,7 @@ final class ElementStyleListener
         // here so they always take effect. Tokens first so var(--bld-…) resolve,
         // then the global defaults that consume them.
         $themeScript = '';
-        $globalsAllowed = $this->edition->profile()->allows(EditionProfile::CAP_GLOBALS);
-        if ($this->tokens !== null && $globalsAllowed) {
+        if ($this->tokens !== null) {
             $tokenCss = $this->tokens->cssVars();
             $globalCss = $tokenCss . ($this->defaults !== null ? $this->defaults->css() : '');
             if ($globalCss !== '') {

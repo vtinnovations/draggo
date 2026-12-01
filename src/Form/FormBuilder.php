@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Vtinnovations\Draggo\Form;
 
 use Doctrine\DBAL\Connection;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Visual form builder on top of Contao's native form system. Creates/edits real
@@ -46,6 +47,7 @@ final class FormBuilder
         'number'   => ['type' => 'text', 'rgxp' => 'digit'],
         'url'      => ['type' => 'text', 'rgxp' => 'url'],
         'date'     => ['type' => 'text', 'rgxp' => 'date'],
+        'time'     => ['type' => 'text', 'rgxp' => 'time'],
         'textarea' => ['type' => 'textarea'],
         'select'   => ['type' => 'select'],
         'radio'    => ['type' => 'radio'],
@@ -62,6 +64,25 @@ final class FormBuilder
     {
     }
 
+    /** @var array<string,true>|null Existing tl_form_field columns (lower-case). */
+    private ?array $fieldCols = null;
+
+    /**
+     * tl_form_field columns differ between Contao versions (e.g. "help" and
+     * "autocomplete" don't exist in 5.3). Read/write only what's there.
+     */
+    private function hasFieldCol(string $col): bool
+    {
+        if ($this->fieldCols === null) {
+            $this->fieldCols = [];
+            foreach (array_keys($this->db->createSchemaManager()->listTableColumns('tl_form_field')) as $c) {
+                $this->fieldCols[strtolower((string) $c)] = true;
+            }
+        }
+
+        return isset($this->fieldCols[strtolower($col)]);
+    }
+
     /** @return list<array{id:int,title:string}> */
     public function forms(): array
     {
@@ -73,7 +94,7 @@ final class FormBuilder
     /** Create a new tl_form and return its id. */
     public function createForm(string $title, int $tstamp): int
     {
-        $title = trim($title) !== '' ? mb_substr(trim($title), 0, 255) : 'Formular';
+        $title = trim($title) !== '' ? mb_substr(trim($title), 0, 255) : Lang::t('form_default_title');
         $alias = $this->uniqueAlias($title);
         // sendViaEmail / storeValues are tinyint (int-backed) → never '' (strict
         // SQL). Omit them so the column defaults (0) apply; the user toggles them
@@ -117,7 +138,7 @@ final class FormBuilder
     {
         $set = ['tstamp' => $tstamp];
         if (\array_key_exists('title', $v)) {
-            $set['title'] = mb_substr(trim((string) $v['title']), 0, 255) ?: 'Formular';
+            $set['title'] = mb_substr(trim((string) $v['title']), 0, 255) ?: Lang::t('form_default_title');
         }
         if (\array_key_exists('recipient', $v)) {
             // Keep only valid-looking comma-separated e-mails.
@@ -143,10 +164,12 @@ final class FormBuilder
     /** @return list<array<string,mixed>> */
     public function fields(int $formId): array
     {
+        $optional = array_values(array_filter(['help', 'minlength', 'maxlength', 'autocomplete', 'value'], fn (string $c): bool => $this->hasFieldCol($c)));
         $rows = $this->db->fetchAllAssociative(
-            'SELECT id, type, label, name, mandatory, placeholder, rgxp, options, text, slabel, class, help, minlength, maxlength, autocomplete, value FROM tl_form_field WHERE pid = :pid ORDER BY sorting',
+            'SELECT id, type, label, name, mandatory, placeholder, rgxp, options, text, slabel, class' . ($optional !== [] ? ', ' . implode(', ', $optional) : '') . ' FROM tl_form_field WHERE pid = :pid ORDER BY sorting',
             ['pid' => $formId],
         );
+        $supports = ['help' => $this->hasFieldCol('help'), 'autocomplete' => $this->hasFieldCol('autocomplete')];
         // Map the NON-text base types (textarea/select/…) 1:1. The four text
         // kinds (text/email/phone/number) all share type 'text' and are
         // disambiguated by rgxp below, so 'text' must NOT be derived from this
@@ -158,7 +181,7 @@ final class FormBuilder
             }
         }
 
-        return array_map(function (array $r) use ($kindByType): array {
+        return array_map(function (array $r) use ($kindByType, $supports): array {
             $type = (string) $r['type'];
             $rgxp = (string) $r['rgxp'];
             $kind = match (true) {
@@ -167,6 +190,7 @@ final class FormBuilder
                 $type === 'text' && $rgxp === 'digit' => 'number',
                 $type === 'text' && $rgxp === 'url'   => 'url',
                 $type === 'text' && $rgxp === 'date'  => 'date',
+                $type === 'text' && $rgxp === 'time'  => 'time',
                 $type === 'text'                      => 'text',
                 default                               => $kindByType[$type] ?? $type,
             };
@@ -188,6 +212,8 @@ final class FormBuilder
                 'maxlength'    => (int) ($r['maxlength'] ?? 0),
                 'autocomplete' => (string) ($r['autocomplete'] ?? ''),
                 'value'        => (string) ($r['value'] ?? ''),
+                // Which optional settings this Contao version can store.
+                'supports'     => $supports,
                 // Responsive per-field width {d,t,m} parsed out of the native
                 // tl_form_field.class column (draggo-fw-* tokens).
                 'width'     => $this->parseWidthClasses((string) $r['class']),
@@ -208,7 +234,7 @@ final class FormBuilder
             'rgxp'    => $def['rgxp'] ?? '',
         ];
         if ($def['type'] === 'submit') {
-            $insert['slabel'] = 'Absenden';
+            $insert['slabel'] = Lang::t('fe_form_submit');
         } elseif (!\in_array($def['type'], ['html', 'explanation', 'captcha', 'hidden'], true)) {
             $insert['label'] = ucfirst($kind);
             $insert['name'] = $this->uniqueName($formId, $kind);
@@ -240,7 +266,7 @@ final class FormBuilder
             $set['text'] = trim((string) $v['text']);
         }
         if (\array_key_exists('slabel', $v) && (string) $cur['type'] === 'submit') {
-            $set['slabel'] = mb_substr(trim((string) $v['slabel']), 0, 255) ?: 'Absenden';
+            $set['slabel'] = mb_substr(trim((string) $v['slabel']), 0, 255) ?: Lang::t('fe_form_submit');
         }
         if (\array_key_exists('options', $v) && \is_array($v['options'])) {
             $set['options'] = serialize($this->cleanOptions($v['options']));
@@ -276,7 +302,11 @@ final class FormBuilder
         if (\array_key_exists('width', $v) && \is_array($v['width'])) {
             $set['class'] = $this->applyWidthClasses((string) ($cur['class'] ?? ''), $v['width']);
         }
-        $this->db->update('tl_form_field', $set, ['id' => $fieldId]);
+        // Drop settings this Contao version has no column for.
+        $set = array_filter($set, fn ($v, $k): bool => $this->hasFieldCol((string) $k), ARRAY_FILTER_USE_BOTH);
+        if ($set !== []) {
+            $this->db->update('tl_form_field', $set, ['id' => $fieldId]);
+        }
     }
 
     public function deleteField(int $fieldId): void

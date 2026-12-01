@@ -9,3 +9,5 @@ $GLOBALS['TL_LANG']['tl_draggo_blocktype']['type']      = ['Key', 'Unique intern
 $GLOBALS['TL_LANG']['tl_draggo_blocktype']['label']     = ['Name', 'Display name in the editor.'];
 $GLOBALS['TL_LANG']['tl_draggo_blocktype']['category']  = ['Category', 'Grouping in the palette.'];
 $GLOBALS['TL_LANG']['tl_draggo_blocktype']['published'] = ['Published', 'Only published types appear in the editor.'];
+
+$GLOBALS['TL_LANG']['tl_draggo_blocktype']['delete_confirm'] = 'Really delete this element type? Placed instances will no longer render.';

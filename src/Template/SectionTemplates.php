@@ -34,7 +34,11 @@ final class SectionTemplates
     public static function catalog(): array
     {
         $out = [];
+        $de = self::isDe();
         foreach (self::DEFS as $key => $d) {
+            if (!$de) {
+                $d = array_merge($d, self::DEFS_EN[$key] ?? []);
+            }
             $out[] = [
                 'key'      => $key,
                 'title'    => $d['title'],
@@ -55,7 +59,26 @@ final class SectionTemplates
     /** Display title → used as the new container's (tl_article) name. */
     public static function title(string $key): string
     {
+        if (!self::isDe() && isset(self::DEFS_EN[$key]['title'])) {
+            return self::DEFS_EN[$key]['title'];
+        }
+
         return self::DEFS[$key]['title'] ?? 'Container';
+    }
+
+    /**
+     * Editor UI language: German for 'de*' backend users, English otherwise —
+     * same rule as EditorController. German is the built-in source.
+     */
+    private static function isDe(): bool
+    {
+        return str_starts_with((string) ($GLOBALS['TL_LANGUAGE'] ?? 'en'), 'de');
+    }
+
+    /** Pick the German (source) or English variant of a placeholder string. */
+    private static function t(string $de, string $en): string
+    {
+        return self::isDe() ? $de : $en;
     }
 
     /**
@@ -80,7 +103,7 @@ final class SectionTemplates
             ],
             'cta' => [
                 'width'      => 'full',
-                'bg'         => '#0a66ff',
+                'bg'         => 'var(--bld-color-accent)', // site accent token (defaults to #0a66ff via draggo-frontend.css)
                 'color'      => '#ffffff',
                 'align'      => 'center',
                 'paddingBox' => ['top' => 56, 'right' => 24, 'bottom' => 56, 'left' => 24, 'unit' => 'px'],
@@ -219,6 +242,26 @@ final class SectionTemplates
         'steps'      => ['title' => 'Ablauf-Container (Schritte)', 'category' => 'Ablauf', 'icon' => 'fas fa-shoe-prints', 'desc' => 'Überschrift + nummerierte Schritt-für-Schritt-Liste.'],
     ];
 
+    /** English overrides for DEFS (title/category/desc), used for non-German users. */
+    private const DEFS_EN = [
+        'hero'       => ['title' => 'Hero container', 'category' => 'Hero', 'desc' => 'Full-width container with a dark background + overlay, large headline, text and button.'],
+        'text_image' => ['title' => 'Text & image container (image left)', 'category' => 'Text & image', 'desc' => 'Two-column container: image on the left, headline + text on the right.'],
+        'image_text' => ['title' => 'Text & image container (image right)', 'category' => 'Text & image', 'desc' => 'Two-column container: headline + text on the left, image on the right.'],
+        'features3'  => ['title' => 'Feature container (3 boxes)', 'category' => 'Features', 'desc' => 'Container with three equal-width icon boxes side by side.'],
+        'cta'        => ['title' => 'Call-to-action container', 'category' => 'Call to action', 'desc' => 'Coloured full-width container with title, text and button.'],
+        'team'       => ['title' => 'Team container (3 people)', 'category' => 'Team', 'desc' => 'Three columns with photo, name and role.'],
+        'faq'        => ['title' => 'FAQ container (accordion)', 'category' => 'FAQ', 'desc' => 'Headline + collapsible question-and-answer accordion.'],
+        'testimonials' => ['title' => 'Testimonials container (3 quotes)', 'category' => 'Testimonials', 'desc' => 'Three customer quotes side by side.'],
+        'pricing3'   => ['title' => 'Pricing container (3 plans)', 'category' => 'Pricing', 'desc' => 'Three pricing tables, middle plan highlighted.'],
+        'contact'    => ['title' => 'Contact container (split)', 'category' => 'Contact', 'desc' => 'Two columns: text on the left, list of contact details on the right.'],
+        'logos'      => ['title' => 'Logo strip', 'category' => 'Logos', 'desc' => 'Gallery strip for partner/client logos (greyscale, 5 per row).'],
+        'stats'      => ['title' => 'Stats container (4 counters)', 'category' => 'Stats', 'desc' => 'Four animated counters side by side (statistics band).'],
+        'newsletter' => ['title' => 'Newsletter container', 'category' => 'Call to action', 'desc' => 'Light, centred container: title, text and subscribe button.'],
+        'gallery_grid' => ['title' => 'Gallery grid container', 'category' => 'Gallery', 'desc' => 'Image grid (3 columns) with lightbox and zoom on hover.'],
+        'feature_img' => ['title' => 'Feature container (image + list)', 'category' => 'Text & image', 'desc' => 'Two columns: image on the left, headline + list of benefits on the right.'],
+        'steps'      => ['title' => 'Process container (steps)', 'category' => 'Process', 'desc' => 'Headline + numbered step-by-step list.'],
+    ];
+
     // ── Templates ────────────────────────────────────────────────────
 
     /** @param array<string,mixed> $c @return list<array<string,mixed>> */
@@ -227,9 +270,9 @@ final class SectionTemplates
         // Background/overlay/padding live on the CONTAINER (articleLayout).
         return [
             self::rowStart('1', 'container-fluid', ['row' => ['align' => 'center'], 'col' => []]),
-            self::headline(self::slot($c, 'headline', 'Deine große Überschrift'), 'h1', ['fontSize' => 48, 'color' => '#ffffff', 'align' => 'center']),
-            self::text(self::para($c, 'lead', '<p>Ein kurzer, einladender Satz, der erklärt worum es geht.</p>'), ['color' => '#ffffff', 'align' => 'center', 'fontSize' => 18]),
-            self::button(self::slot($c, 'button', 'Jetzt starten'), self::urlSlot($c, 'button_url', '#'), ['align' => 'center']),
+            self::headline(self::slot($c, 'headline', self::t('Deine große Überschrift', 'Your big headline')), 'h1', ['fontSize' => 48, 'color' => '#ffffff', 'align' => 'center']),
+            self::text(self::para($c, 'lead', self::t('<p>Ein kurzer, einladender Satz, der erklärt worum es geht.</p>', '<p>A short, inviting sentence that explains what this is about.</p>')), ['color' => '#ffffff', 'align' => 'center', 'fontSize' => 18]),
+            self::button(self::slot($c, 'button', self::t('Jetzt starten', 'Get started')), self::urlSlot($c, 'button_url', '#'), ['align' => 'center']),
             self::rowStop(),
         ];
     }
@@ -247,8 +290,11 @@ final class SectionTemplates
 
         $image = self::image($c);
         $textBlock = [
-            self::headline(self::slot($c, 'headline', 'Überschrift'), 'h2'),
-            self::text(self::para($c, 'text', '<p>Beschreibender Text neben dem Bild. Hier kannst du dein Angebot, deine Geschichte oder dein Produkt vorstellen.</p>')),
+            self::headline(self::slot($c, 'headline', self::t('Überschrift', 'Headline')), 'h2'),
+            self::text(self::para($c, 'text', self::t(
+                '<p>Beschreibender Text neben dem Bild. Hier kannst du dein Angebot, deine Geschichte oder dein Produkt vorstellen.</p>',
+                '<p>Descriptive text next to the image. Use it to introduce your offer, your story or your product.</p>',
+            ))),
         ];
 
         if ($imageLeft) {
@@ -273,12 +319,13 @@ final class SectionTemplates
     {
         // Padding lives on the CONTAINER (articleLayout).
         $it = self::rows($c);
-        $def = [['fas fa-bolt', 'Schnell'], ['fas fa-shield-alt', 'Sicher'], ['fas fa-heart', 'Beliebt']];
-        $box = static function (int $i) use ($it, $def): array {
+        $def = [['fas fa-bolt', self::t('Schnell', 'Fast')], ['fas fa-shield-alt', self::t('Sicher', 'Secure')], ['fas fa-heart', self::t('Beliebt', 'Popular')]];
+        $defText = self::t('Kurzer Vorteilstext.', 'A short benefit text.');
+        $box = static function (int $i) use ($it, $def, $defText): array {
             $r = \is_array($it[$i] ?? null) ? $it[$i] : [];
             $icon = trim(strip_tags((string) ($r['icon'] ?? ''))) ?: $def[$i][0];
             $title = trim(strip_tags((string) ($r['title'] ?? ''))) ?: $def[$i][1];
-            $text = trim(strip_tags((string) ($r['text'] ?? ''))) ?: 'Kurzer Vorteilstext.';
+            $text = trim(strip_tags((string) ($r['text'] ?? ''))) ?: $defText;
 
             return self::iconBox($icon, $title, $text);
         };
@@ -297,9 +344,9 @@ final class SectionTemplates
         return [
             self::rowStart('1', 'container-fluid', ['row' => ['align' => 'center'], 'col' => []]),
             self::el('draggo_cta', [
-                'draggo_cta_title' => self::slot($c, 'title', 'Bereit loszulegen?'),
-                'draggo_cta_text'  => self::slot($c, 'text', 'Starte noch heute — es dauert nur eine Minute.'),
-                'draggo_cta_btn'   => self::slot($c, 'button', 'Jetzt starten'),
+                'draggo_cta_title' => self::slot($c, 'title', self::t('Bereit loszulegen?', 'Ready to get started?')),
+                'draggo_cta_text'  => self::slot($c, 'text', self::t('Starte noch heute — es dauert nur eine Minute.', 'Start today — it only takes a minute.')),
+                'draggo_cta_btn'   => self::slot($c, 'button', self::t('Jetzt starten', 'Get started')),
                 'draggo_cta_url'   => self::urlSlot($c, 'button_url', '#'),
             ]),
             self::rowStop(),
@@ -316,7 +363,8 @@ final class SectionTemplates
             'draggo_ib_pos'   => 'top',
         ], ['align' => 'center']);
         $it = self::rows($c);
-        $def = [['Vorname Name', 'Geschäftsführung'], ['Vorname Name', 'Entwicklung'], ['Vorname Name', 'Design']];
+        $name = self::t('Vorname Name', 'First Last');
+        $def = [[$name, self::t('Geschäftsführung', 'Management')], [$name, self::t('Entwicklung', 'Development')], [$name, 'Design']];
         $m = static function (int $i) use ($member, $it, $def): array {
             $r = \is_array($it[$i] ?? null) ? $it[$i] : [];
 
@@ -343,19 +391,23 @@ final class SectionTemplates
             if ($q === '' && $a === '') {
                 continue;
             }
-            $rows[] = [$q ?: 'Frage', '<p>' . htmlspecialchars($a, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>'];
+            $rows[] = [$q ?: self::t('Frage', 'Question'), '<p>' . htmlspecialchars($a, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>'];
         }
         if ($rows === []) {
-            $rows = [
+            $rows = self::isDe() ? [
                 ['Wie funktioniert das?', '<p>Antwort auf die erste Frage.</p>'],
                 ['Was kostet es?', '<p>Antwort auf die zweite Frage.</p>'],
                 ['Wie kann ich kündigen?', '<p>Antwort auf die dritte Frage.</p>'],
+            ] : [
+                ['How does it work?', '<p>Answer to the first question.</p>'],
+                ['How much does it cost?', '<p>Answer to the second question.</p>'],
+                ['How can I cancel?', '<p>Answer to the third question.</p>'],
             ];
         }
 
         return [
             self::rowStart('1', 'container', ['row' => [], 'col' => []]),
-            self::headline(self::slot($c, 'heading', 'Häufige Fragen'), 'h2', ['align' => 'center']),
+            self::headline(self::slot($c, 'heading', self::t('Häufige Fragen', 'Frequently asked questions')), 'h2', ['align' => 'center']),
             self::el('draggo_accordion', ['draggo_acc_multi' => '', 'draggo_items' => self::pairs($rows)]),
             self::rowStop(),
         ];
@@ -369,10 +421,14 @@ final class SectionTemplates
             'draggo_quote_author' => $author,
         ]);
         $it = self::rows($c);
-        $def = [
+        $def = self::isDe() ? [
             ['Ein großartiges Produkt — hat unseren Workflow enorm verbessert.', 'Kunde A, Firma'],
             ['Schnell, zuverlässig und super Support.', 'Kunde B, Firma'],
             ['Würde ich jederzeit weiterempfehlen.', 'Kunde C, Firma'],
+        ] : [
+            ['A great product — it has hugely improved our workflow.', 'Customer A, Company'],
+            ['Fast, reliable and fantastic support.', 'Customer B, Company'],
+            ['I would recommend it any time.', 'Customer C, Company'],
         ];
         $q = static function (int $i) use ($quote, $it, $def): array {
             $r = \is_array($it[$i] ?? null) ? $it[$i] : [];
@@ -400,12 +456,17 @@ final class SectionTemplates
             'draggo_prt_featured' => $featured ? '1' : '',
         ]);
         $it = self::rows($c);
-        $def = [
+        $def = self::isDe() ? [
             ['Basis', '9 €', '/Monat', ['1 Projekt', '5 GB Speicher', 'E-Mail-Support']],
             ['Pro', '29 €', '/Monat', ['10 Projekte', '100 GB Speicher', 'Priorisierter Support']],
             ['Business', '79 €', '/Monat', ['Unbegrenzte Projekte', '1 TB Speicher', 'Telefon-Support']],
+        ] : [
+            ['Basic', '€9', '/month', ['1 project', '5 GB storage', 'Email support']],
+            ['Pro', '€29', '/month', ['10 projects', '100 GB storage', 'Priority support']],
+            ['Business', '€79', '/month', ['Unlimited projects', '1 TB storage', 'Phone support']],
         ];
-        $p = static function (int $i) use ($plan, $it, $def): array {
+        $defBtn = self::t('Auswählen', 'Choose plan');
+        $p = static function (int $i) use ($plan, $it, $def, $defBtn): array {
             $r = \is_array($it[$i] ?? null) ? $it[$i] : [];
             $feats = (isset($r['features']) && \is_array($r['features']))
                 ? array_values(array_filter(array_map(static fn ($x): string => \is_string($x) ? trim(strip_tags($x)) : '', $r['features']), static fn (string $x): bool => $x !== ''))
@@ -419,7 +480,7 @@ final class SectionTemplates
                 trim(strip_tags((string) ($r['price'] ?? ''))) ?: $def[$i][1],
                 trim(strip_tags((string) ($r['period'] ?? ''))) ?: $def[$i][2],
                 $feats,
-                trim(strip_tags((string) ($r['button'] ?? ''))) ?: 'Auswählen',
+                trim(strip_tags((string) ($r['button'] ?? ''))) ?: $defBtn,
                 $i === 1,
             );
         };
@@ -439,14 +500,16 @@ final class SectionTemplates
             static fn (string $x): bool => $x !== '',
         ));
         if ($lines === []) {
-            $lines = ['+49 123 456789', 'info@example.com', 'Musterstraße 1, 12345 Stadt'];
+            $lines = self::isDe()
+                ? ['+49 123 456789', 'info@example.com', 'Musterstraße 1, 12345 Stadt']
+                : ['+44 20 1234 5678', 'info@example.com', '1 Example Street, London AB1 2CD'];
         }
 
         return array_merge(
             [self::rowStart('8-4', 'container', ['row' => [], 'col' => ['alignY' => 'center']])],
             [
-                self::headline(self::slot($c, 'headline', 'Kontakt aufnehmen'), 'h2'),
-                self::text(self::para($c, 'text', '<p>Schreib uns — wir melden uns schnellstmöglich zurück.</p>')),
+                self::headline(self::slot($c, 'headline', self::t('Kontakt aufnehmen', 'Get in touch')), 'h2'),
+                self::text(self::para($c, 'text', self::t('<p>Schreib uns — wir melden uns schnellstmöglich zurück.</p>', '<p>Write to us — we will get back to you as soon as possible.</p>'))),
             ],
             [self::col(['alignY' => 'center'])],
             [self::el('draggo_iconlist', [
@@ -484,7 +547,7 @@ final class SectionTemplates
             'draggo_counter_duration' => '2000',
         ], ['align' => 'center']);
         $it = self::rows($c);
-        $def = [['1200', '+'], ['98', '%'], ['24', '/7'], ['15', ' Jahre']];
+        $def = [['1200', '+'], ['98', '%'], ['24', '/7'], ['15', self::t(' Jahre', ' years')]];
         $s = static function (int $i) use ($counter, $it, $def): array {
             $r = \is_array($it[$i] ?? null) ? $it[$i] : [];
             $end = preg_replace('/[^0-9.]/', '', (string) ($r['end'] ?? '')) ?: $def[$i][0];
@@ -506,9 +569,9 @@ final class SectionTemplates
         // Light background lives on the CONTAINER (articleLayout).
         return [
             self::rowStart('1', 'container', ['row' => ['align' => 'center'], 'col' => []]),
-            self::headline(self::slot($c, 'headline', 'Bleib auf dem Laufenden'), 'h2', ['align' => 'center']),
-            self::text(self::para($c, 'text', '<p>Melde dich für unseren Newsletter an — kein Spam, jederzeit kündbar.</p>'), ['align' => 'center']),
-            self::button(self::slot($c, 'button', 'Abonnieren'), self::urlSlot($c, 'button_url', '#'), ['align' => 'center']),
+            self::headline(self::slot($c, 'headline', self::t('Bleib auf dem Laufenden', 'Stay up to date')), 'h2', ['align' => 'center']),
+            self::text(self::para($c, 'text', self::t('<p>Melde dich für unseren Newsletter an — kein Spam, jederzeit kündbar.</p>', '<p>Sign up for our newsletter — no spam, unsubscribe at any time.</p>')), ['align' => 'center']),
+            self::button(self::slot($c, 'button', self::t('Abonnieren', 'Subscribe')), self::urlSlot($c, 'button_url', '#'), ['align' => 'center']),
             self::rowStop(),
         ];
     }
@@ -539,14 +602,16 @@ final class SectionTemplates
             static fn (string $x): bool => $x !== '',
         ));
         if ($benefits === []) {
-            $benefits = ['Erster Vorteil', 'Zweiter Vorteil', 'Dritter Vorteil'];
+            $benefits = self::isDe()
+                ? ['Erster Vorteil', 'Zweiter Vorteil', 'Dritter Vorteil']
+                : ['First benefit', 'Second benefit', 'Third benefit'];
         }
 
         return array_merge(
             [self::rowStart('6-6', 'container', ['row' => [], 'col' => $col]), self::image($c), self::col($col)],
             [
-                self::headline(self::slot($c, 'headline', 'Darum lohnt es sich'), 'h2'),
-                self::text(self::para($c, 'text', '<p>Kurze Einleitung zu den Vorteilen.</p>')),
+                self::headline(self::slot($c, 'headline', self::t('Darum lohnt es sich', 'Why it is worth it')), 'h2'),
+                self::text(self::para($c, 'text', self::t('<p>Kurze Einleitung zu den Vorteilen.</p>', '<p>A short introduction to the benefits.</p>'))),
                 self::el('draggo_iconlist', [
                     'draggo_il_icon'  => 'fas fa-check',
                     'draggo_il_items' => self::lines($benefits),
@@ -569,19 +634,23 @@ final class SectionTemplates
             if ($t === '' && $x === '') {
                 continue;
             }
-            $rows[] = [$t ?: 'Schritt', $x];
+            $rows[] = [$t ?: self::t('Schritt', 'Step'), $x];
         }
         if ($rows === []) {
-            $rows = [
+            $rows = self::isDe() ? [
                 ['Registrieren', 'Lege in wenigen Sekunden dein Konto an.'],
                 ['Einrichten', 'Konfiguriere alles nach deinen Wünschen.'],
                 ['Loslegen', 'Starte sofort durch.'],
+            ] : [
+                ['Sign up', 'Create your account in just a few seconds.'],
+                ['Set up', 'Configure everything just the way you want.'],
+                ['Get going', 'Get started right away.'],
             ];
         }
 
         return [
             self::rowStart('1', 'container', ['row' => [], 'col' => []]),
-            self::headline(self::slot($c, 'heading', 'So funktioniert es'), 'h2', ['align' => 'center']),
+            self::headline(self::slot($c, 'heading', self::t('So funktioniert es', 'How it works')), 'h2', ['align' => 'center']),
             self::el('draggo_steps', ['draggo_stp_items' => self::pairs($rows)]),
             self::rowStop(),
         ];

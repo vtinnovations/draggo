@@ -21,6 +21,7 @@ use Contao\CoreBundle\Twig\FragmentTemplate;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Vtinnovations\Draggo\Form\FormBuilder;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Draggo form element: renders a native Contao form (built visually in the Draggo
@@ -52,7 +53,7 @@ class FormElementController extends AbstractDraggoElementController
 
         if ($formId <= 0) {
             // Unbound: invisible on the live site, a hint only in the editor canvas.
-            return new Response('<div class="' . trim('draggo-form draggo-form--empty ' . $cls) . '"' . $idAttr . '><p class="draggo-form-hint">Noch kein Formular gewählt — im Editor anlegen oder verknüpfen.</p></div>');
+            return new Response('<div class="' . trim('draggo-form draggo-form--empty ' . $cls) . '"' . $idAttr . '><p class="draggo-form-hint">' . Lang::t('fe_form_none') . '</p></div>');
         }
 
         // No frontend page in scope = editor canvas / backend. Contao's getForm()
@@ -87,7 +88,7 @@ class FormElementController extends AbstractDraggoElementController
         $fields = $this->builder->fields($formId);
 
         if ($fields === []) {
-            return '<div class="' . trim('draggo-form draggo-form--empty ' . $cls) . '"' . $idAttr . '><p class="draggo-form-hint">Formular ohne Felder — im Editor Felder hinzufügen.</p></div>';
+            return '<div class="' . trim('draggo-form draggo-form--empty ' . $cls) . '"' . $idAttr . '><p class="draggo-form-hint">' . Lang::t('fe_form_no_fields') . '</p></div>';
         }
 
         $rows = '';
@@ -105,14 +106,14 @@ class FormElementController extends AbstractDraggoElementController
                 'select' => '<label>' . $label . $req . '</label><select disabled>' . $this->optionsHtml($f, $e) . '</select>',
                 'radio', 'checkbox' => '<fieldset class="' . ($kind === 'radio' ? 'radio_container' : 'checkbox_container') . '"><legend>' . $label . $req . '</legend>' . $this->choicesHtml($f, $kind, $e) . '</fieldset>',
                 'upload' => '<label>' . $label . $req . '</label><input type="file" disabled>',
-                'hidden' => '<label class="draggo-form-prev-hidden">' . ($label !== '' ? $label : 'Verstecktes Feld') . '</label>',
+                'hidden' => '<label class="draggo-form-prev-hidden">' . ($label !== '' ? $label : Lang::t('fe_form_hidden')) . '</label>',
                 'explanation', 'html' => '<div class="explanation">' . nl2br($e((string) ($f['text'] ?? ''))) . '</div>',
-                'captcha' => '<label>' . ($label !== '' ? $label : 'Sicherheitsfrage') . $req . '</label><input type="text" disabled placeholder="🛡 Spamschutz">',
+                'captcha' => '<label>' . ($label !== '' ? $label : Lang::t('fe_form_captcha')) . $req . '</label><input type="text" disabled placeholder="🛡 ' . Lang::t('fe_form_spam') . '">',
                 // type=submit (not button) so it matches `.draggo-form button[type=submit]`
                 // styling AND the per-element formBtn* rules — `disabled` + the canvas
                 // pointer-events:none rule keep the preview inert.
-                'submit' => '<button type="submit" disabled>' . ($e((string) ($f['slabel'] ?? '')) ?: 'Absenden') . '</button>',
-                default => '<label>' . $label . $req . '</label><input type="' . ($kind === 'email' ? 'email' : ($kind === 'number' ? 'number' : ($kind === 'phone' ? 'tel' : 'text'))) . '" disabled' . ($ph !== '' ? ' placeholder="' . $ph . '"' : '') . '>',
+                'submit' => '<button type="submit" disabled>' . ($e((string) ($f['slabel'] ?? '')) ?: Lang::t('fe_form_submit')) . '</button>',
+                default => '<label>' . $label . $req . '</label><input type="' . (['email' => 'email', 'number' => 'number', 'phone' => 'tel', 'date' => 'date', 'time' => 'time'][$kind] ?? 'text') . '" disabled' . ($ph !== '' ? ' placeholder="' . $ph . '"' : '') . '>',
             };
 
             $rows .= '<div class="' . $widget . '">' . $body . '</div>';

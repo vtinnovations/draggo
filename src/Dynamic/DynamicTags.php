@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Vtinnovations\Draggo\Dynamic;
 
+use Vtinnovations\Draggo\I18n\Lang;
+
 /**
  * Curated catalogue of "Dynamic Tags" (Tier 3, the Contao-native equivalent of
  * Elementor's dynamic tags / WordPress shortcodes). Each entry maps a friendly
@@ -32,46 +34,46 @@ final class DynamicTags
     {
         return [
             [
-                'label' => 'Seite',
+                'label' => Lang::t('dyn_group_page'),
                 'tags'  => [
-                    ['label' => 'Seitentitel',        'insert' => '{{page::title}}'],
-                    ['label' => 'Seiten-Headline',    'insert' => '{{page::pageTitle}}', 'hint' => 'Navigations-/SEO-Titel.'],
-                    ['label' => 'Seitenbeschreibung', 'insert' => '{{page::description}}'],
-                    ['label' => 'Seiten-Alias',       'insert' => '{{page::alias}}'],
-                    ['label' => 'Seiten-ID',          'insert' => '{{page::id}}'],
-                    ['label' => 'Root-Seitentitel',   'insert' => '{{page::rootTitle}}', 'hint' => 'Titel der Startseite.'],
+                    ['label' => Lang::t('dyn_page_title'), 'insert' => '{{page::title}}'],
+                    ['label' => Lang::t('dyn_page_headline'), 'insert' => '{{page::pageTitle}}', 'hint' => Lang::t('dyn_page_headline_hint')],
+                    ['label' => Lang::t('dyn_page_description'), 'insert' => '{{page::description}}'],
+                    ['label' => Lang::t('dyn_page_alias'), 'insert' => '{{page::alias}}'],
+                    ['label' => Lang::t('dyn_page_id'), 'insert' => '{{page::id}}'],
+                    ['label' => Lang::t('dyn_root_title'), 'insert' => '{{page::rootTitle}}', 'hint' => Lang::t('dyn_root_title_hint')],
                 ],
             ],
             [
-                'label' => 'Mitglied',
+                'label' => Lang::t('dyn_group_member'),
                 'tags'  => [
-                    ['label' => 'Vorname',          'insert' => '{{user::firstname}}'],
-                    ['label' => 'Nachname',         'insert' => '{{user::lastname}}'],
-                    ['label' => 'Benutzername',     'insert' => '{{user::username}}'],
-                    ['label' => 'E-Mail',           'insert' => '{{user::email}}'],
+                    ['label' => Lang::t('dyn_firstname'), 'insert' => '{{user::firstname}}'],
+                    ['label' => Lang::t('dyn_lastname'), 'insert' => '{{user::lastname}}'],
+                    ['label' => Lang::t('dyn_username'), 'insert' => '{{user::username}}'],
+                    ['label' => Lang::t('dyn_email'), 'insert' => '{{user::email}}'],
                 ],
             ],
             [
-                'label' => 'Datum & Zeit',
+                'label' => Lang::t('dyn_group_datetime'),
                 'tags'  => [
-                    ['label' => 'Datum (heute)',  'insert' => '{{date::d.m.Y}}'],
-                    ['label' => 'Uhrzeit',        'insert' => '{{date::H:i}}'],
-                    ['label' => 'Jahr',           'insert' => '{{date::Y}}'],
-                    ['label' => 'Datum & Zeit',   'insert' => '{{date::d.m.Y H:i}}'],
+                    ['label' => Lang::t('dyn_date_today'), 'insert' => '{{date::d.m.Y}}'],
+                    ['label' => Lang::t('dyn_time'), 'insert' => '{{date::H:i}}'],
+                    ['label' => Lang::t('dyn_year'), 'insert' => '{{date::Y}}'],
+                    ['label' => Lang::t('dyn_datetime'), 'insert' => '{{date::d.m.Y H:i}}'],
                 ],
             ],
             [
-                'label' => 'Link / Verweis',
+                'label' => Lang::t('dyn_group_link'),
                 'tags'  => [
-                    ['label' => 'Link zu Seite …',  'insert' => '{{link_url::ID}}',  'hint' => 'ID durch Seiten-ID ersetzen.'],
-                    ['label' => 'News-Link …',      'insert' => '{{news_url::ID}}',  'hint' => 'ID durch News-ID ersetzen.'],
-                    ['label' => 'E-Mail-Link …',    'insert' => '{{email_url::mail@example.com}}'],
+                    ['label' => Lang::t('dyn_link_page'), 'insert' => '{{link_url::ID}}',  'hint' => Lang::t('dyn_link_page_hint')],
+                    ['label' => Lang::t('dyn_link_news'), 'insert' => '{{news_url::ID}}',  'hint' => Lang::t('dyn_link_news_hint')],
+                    ['label' => Lang::t('dyn_link_email'), 'insert' => '{{email_url::mail@example.com}}'],
                 ],
             ],
             [
                 'label' => 'System',
                 'tags'  => [
-                    ['label' => 'Umgebungs-URL',    'insert' => '{{env::url}}'],
+                    ['label' => Lang::t('dyn_env_url'), 'insert' => '{{env::url}}'],
                     ['label' => 'Host',             'insert' => '{{env::host}}'],
                     ['label' => 'Request-URI',      'insert' => '{{env::request}}'],
                 ],

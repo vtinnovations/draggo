@@ -22,6 +22,7 @@ use Contao\Environment;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Vtinnovations\Draggo\Icon\IconLibrary;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Share buttons (Tier 5): share the current page on Facebook / LinkedIn / e-mail
@@ -73,16 +74,16 @@ class ShareController extends AbstractDraggoElementController
         $show = static fn (string $k): bool => !$configured || $on($k);
 
         if ($show('draggo_sh_facebook')) {
-            $links .= $link('https://www.facebook.com/sharer/sharer.php?u=' . $enc, 'facebook', 'Auf Facebook teilen');
+            $links .= $link('https://www.facebook.com/sharer/sharer.php?u=' . $enc, 'facebook', Lang::t('fe_share_facebook'));
         }
         if ($show('draggo_sh_linkedin')) {
-            $links .= $link('https://www.linkedin.com/sharing/share-offsite/?url=' . $enc, 'linkedin', 'Auf LinkedIn teilen');
+            $links .= $link('https://www.linkedin.com/sharing/share-offsite/?url=' . $enc, 'linkedin', Lang::t('fe_share_linkedin'));
         }
         if ($show('draggo_sh_email')) {
-            $links .= $link('mailto:?body=' . $enc, 'mail', 'Per E-Mail teilen');
+            $links .= $link('mailto:?body=' . $enc, 'mail', Lang::t('fe_share_email'));
         }
         if ($show('draggo_sh_copy')) {
-            $links .= '<button type="button" class="draggo-share-link draggo-share-copy" data-url="' . $e($url) . '" aria-label="Link kopieren">' . IconLibrary::render('external-link') . '</button>';
+            $links .= '<button type="button" class="draggo-share-link draggo-share-copy" data-url="' . $e($url) . '" aria-label="' . Lang::t('fe_share_copy') . '">' . IconLibrary::render('external-link') . '</button>';
         }
         if ($links === '') {
             return new Response('');

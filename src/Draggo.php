@@ -33,6 +33,19 @@ class Draggo extends Bundle
     public const SCHEMA = 2;
 
     /**
+     * Cache-busting stamp for every shipped asset (editor shell + frontend
+     * runtime), appended as ?v= to each URL.
+     *
+     * BUMP THIS ON EVERY RELEASE THAT TOUCHES Resources/public/. It lives here,
+     * as one value, because it used to live as two private constants in
+     * EditorController and ElementStyleListener and both were missed for three
+     * releases — browsers then kept serving the old editor against new server
+     * code. Keep DRAGGO_VERSION in draggo-editor.js in sync; the editor logs it
+     * on boot, which is how a stale bundle is spotted.
+     */
+    public const ASSET_VERSION = '20261106rev91';
+
+    /**
      * Return the bundle ROOT (not src/) so Contao can locate the contao/
      * folder for DCA, languages and config.
      */

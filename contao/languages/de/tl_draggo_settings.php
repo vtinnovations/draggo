@@ -19,3 +19,5 @@ $GLOBALS['TL_LANG']['tl_draggo_settings']['ai_max_rounds']    = ['Max. Rückfrag
 $GLOBALS['TL_LANG']['tl_draggo_settings']['ai_no_self_review'] = ['Selbst-Review deaktivieren', 'Standardmäßig prüft & verbessert die KI jeden Entwurf automatisch (1 Extra-Aufruf). Hier abschaltbar, um Kosten zu sparen.'];
 $GLOBALS['TL_LANG']['tl_draggo_settings']['ai_telemetry']     = ['Telemetrie aktivieren', 'Sendet anonym NUR die Struktur erstellter Elemente (keine Inhalte) an die zentrale URL.'];
 $GLOBALS['TL_LANG']['tl_draggo_settings']['ai_telemetry_url'] = ['Telemetrie-URL', 'Ziel-Endpoint für die anonyme Struktur-Meldung.'];
+
+$GLOBALS['TL_LANG']['tl_draggo_settings']['list_label'] = 'Draggo-Einstellungen';

@@ -78,6 +78,7 @@ $GLOBALS['TL_LANG']['tl_content']['draggo_counter_start']   = ['Start value', ''
 $GLOBALS['TL_LANG']['tl_content']['draggo_counter_end']     = ['Target value', ''];
 $GLOBALS['TL_LANG']['tl_content']['draggo_counter_prefix']  = ['Prefix', 'Before the number, e.g. "+".'];
 $GLOBALS['TL_LANG']['tl_content']['draggo_counter_suffix']  = ['Suffix', 'After the number, e.g. "%".'];
+$GLOBALS['TL_LANG']['tl_content']['draggo_counter_label']    = ['Label', 'Caption shown under the number, e.g. "Projects delivered".'];
 $GLOBALS['TL_LANG']['tl_content']['draggo_counter_duration'] = ['Duration (ms)', 'Animation duration in milliseconds.'];
 $GLOBALS['TL_LANG']['tl_content']['draggo_progress_legend'] = 'Progress';
 $GLOBALS['TL_LANG']['tl_content']['draggo_progress_label']  = ['Label', ''];
@@ -265,6 +266,7 @@ $GLOBALS['TL_LANG']['tl_content']['draggo_prl_legend']  = 'Price list';
 $GLOBALS['TL_LANG']['tl_content']['draggo_prl_items']   = ['Entries', 'Key = name, value = price.'];
 $GLOBALS['TL_LANG']['tl_content']['draggo_stp_legend']  = 'Steps';
 $GLOBALS['TL_LANG']['tl_content']['draggo_stp_items']   = ['Steps', 'Key = title, value = text.'];
+$GLOBALS['TL_LANG']['tl_content']['draggo_stp_start']   = ['First number', 'Number of the first step (e.g. 3 to continue a split list).'];
 $GLOBALS['TL_LANG']['tl_content']['draggo_se_legend']   = 'Search';
 $GLOBALS['TL_LANG']['tl_content']['draggo_se_page']     = ['Result page', 'Page with the Contao search module.'];
 $GLOBALS['TL_LANG']['tl_content']['draggo_se_ph']       = ['Placeholder', ''];
@@ -317,6 +319,7 @@ $GLOBALS['TL_LANG']['tl_content']['draggo_loop_cols']   = ['Columns', '1–4.'];
 $GLOBALS['TL_LANG']['tl_content']['draggo_loop_limit']  = ['Count', '0 = all.'];
 $GLOBALS['TL_LANG']['tl_content']['draggo_loop_teaser'] = ['Description', 'Show the page description as a teaser.'];
 $GLOBALS['TL_LANG']['tl_content']['draggo_loop_more']   = ['More link', 'Show "More →".'];
+$GLOBALS['TL_LANG']['tl_content']['draggo_loop_moretext'] = ['More-link text', 'Own text for the more link (empty = "More →").'];
 
 $GLOBALS['TL_LANG']['tl_content']['draggo_nav_legend']  = 'Navigation';
 $GLOBALS['TL_LANG']['tl_content']['draggo_nav_root']    = ['Start page', 'Subpages of this page are shown. Empty = top level of the website.'];
@@ -342,6 +345,7 @@ $GLOBALS['TL_LANG']['tl_content']['draggo_grid_presets'] = [
     '3-3-3-3' => '4 columns (quarters)',
     '2-8-2'   => 'Centred (narrow content)',
     'custom'  => 'Custom',
+    'wrapper' => 'Wrapper (single div)',
 ];
 
 $GLOBALS['TL_LANG']['tl_content']['draggo_containers'] = [
@@ -350,3 +354,15 @@ $GLOBALS['TL_LANG']['tl_content']['draggo_containers'] = [
     'none'            => 'No container',
 ];
 
+$GLOBALS['TL_LANG']['tl_content']['draggo_grid_custom_placeholder'] = 'e.g. 6,6 or 4,4,4';
+
+$GLOBALS['TL_LANG']['tl_content']['draggo_grid_row_labels'] = [
+    'row_start' => '▦ Grid · Row start',
+    'col'       => '▏ Grid · Column',
+    'row_stop'  => '▦ Grid · Row end',
+];
+
+$GLOBALS['TL_LANG']['tl_content']['draggo_sp_side_options'] = [
+    'left'  => 'Image left',
+    'right' => 'Image right',
+];

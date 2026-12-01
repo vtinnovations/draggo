@@ -23,6 +23,7 @@ use Vtinnovations\Draggo\Exception\InvalidInputException;
 use Vtinnovations\Draggo\Grid\GridPresets;
 use Vtinnovations\Draggo\Editor\FieldRegistry;
 use Vtinnovations\Draggo\Layout\LayoutStyleCompiler;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Maps between tl_content rows and ContentElementDto, and performs the
@@ -284,9 +285,35 @@ final class ContentSynchronizer
                 ['pid' => $pageId],
             );
 
-            return $min === false || $min === null ? self::SORT_STEP : max(1, (int) (((int) $min) / 2));
+            if ($min === false || $min === null) {
+                return self::SORT_STEP;
+            }
+
+            // Room above the first container? Otherwise respace and take it.
+            if ((int) $min > 1) {
+                return (int) (((int) $min) / 2);
+            }
+
+            $this->respace('tl_article', 'pid = :pid', ['pid' => $pageId]);
+
+            return (int) (self::SORT_STEP / 2);
         }
 
+        $mid = $this->articleMidpointAfter($pageId, $after);
+        if ($mid !== null) {
+            return $mid;
+        }
+
+        // Same as computeSortingAfter(): the gap is used up, so spread the
+        // page's containers back out in full steps before placing this one.
+        $this->respace('tl_article', 'pid = :pid', ['pid' => $pageId]);
+
+        return $this->articleMidpointAfter($pageId, $after) ?? self::SORT_STEP;
+    }
+
+    /** @see midpointAfter() — same rule, for containers on a page. */
+    private function articleMidpointAfter(int $pageId, int $after): ?int
+    {
         $current = (int) $this->connection->fetchOne(
             'SELECT sorting FROM tl_article WHERE id = :id',
             ['id' => $after],
@@ -297,13 +324,13 @@ final class ContentSynchronizer
             ['pid' => $pageId, 'sorting' => $current],
         );
 
-        if ($next !== false && $next !== null) {
-            $mid = (int) (($current + (int) $next) / 2);
-
-            return $mid > $current ? $mid : $current + 1;
+        if ($next === false || $next === null) {
+            return $current + self::SORT_STEP;
         }
 
-        return $current + self::SORT_STEP;
+        $mid = (int) (($current + (int) $next) / 2);
+
+        return $mid > $current ? $mid : null;
     }
 
     /**
@@ -351,7 +378,7 @@ final class ContentSynchronizer
             $src['sorting'] = $this->computeArticleSorting($targetPageId, $after);
             $src['tstamp'] = $tstamp;
             $src['alias'] = 'draggo-' . $targetPageId . '-' . $tstamp . '-' . random_int(1000, 9999);
-            $src['title'] = ((string) ($src['title'] ?? 'Container')) . ' (Kopie)';
+            $src['title'] = ((string) ($src['title'] ?? 'Container')) . ' ' . Lang::t('copy_suffix');
             $conn->insert('tl_article', $src);
             $newId = (int) $conn->lastInsertId();
 
@@ -453,7 +480,7 @@ final class ContentSynchronizer
             throw new ElementNotFoundException($rowStartId);
         }
         if ((string) $row['type'] !== 'draggo_row_start') {
-            throw new InvalidInputException('Kein Reihen-Anfang.');
+            throw new InvalidInputException(Lang::t('err_no_row_start'));
         }
         $pid = (int) $row['pid'];
         $ptable = (string) $row['ptable'];
@@ -494,7 +521,7 @@ final class ContentSynchronizer
             }
         }
         if ($stopId === 0) {
-            throw new InvalidInputException('Reihe ist beschädigt (kein Ende).');
+            throw new InvalidInputException(Lang::t('err_row_corrupt'));
         }
 
         $current = \count($colIds) + 1; // row-start opens column 0
@@ -546,7 +573,7 @@ final class ContentSynchronizer
         }
         $triple = \Vtinnovations\Draggo\Grid\ForeignGrids::tripleForStart((string) $row['type']);
         if ($triple === null) {
-            throw new InvalidInputException('Keine erkannte Theme-Grid-Reihe.');
+            throw new InvalidInputException(Lang::t('err_no_theme_row'));
         }
         $pid = (int) $row['pid'];
         $ptable = (string) $row['ptable'];
@@ -579,7 +606,7 @@ final class ContentSynchronizer
             }
         }
         if ($stopId === 0) {
-            throw new InvalidInputException('Theme-Reihe unvollständig (kein Ende).');
+            throw new InvalidInputException(Lang::t('err_theme_row_incomplete'));
         }
 
         $count = \count($sepIds) + 1;
@@ -633,7 +660,7 @@ final class ContentSynchronizer
             throw new ElementNotFoundException($sourceId);
         }
         if (\in_array((string) $row['type'], ['draggo_row_start', 'draggo_col', 'draggo_row_stop'], true)) {
-            throw new InvalidInputException('Grid-Struktur-Elemente können nicht einzeln verwendet werden.');
+            throw new InvalidInputException(Lang::t('err_grid_struct_single'));
         }
 
         return $this->stripRow($row);
@@ -653,7 +680,7 @@ final class ContentSynchronizer
             throw new ElementNotFoundException($rowStartId);
         }
         if ((string) $row['type'] !== 'draggo_row_start') {
-            throw new InvalidInputException('Kein Reihen-Anfang.');
+            throw new InvalidInputException(Lang::t('err_no_row_start'));
         }
 
         $all = $this->connection->fetchAllAssociative(
@@ -749,7 +776,7 @@ final class ContentSynchronizer
             $after = $newId;
         }
         if ($first === 0) {
-            throw new InvalidInputException('Leere Komponente.');
+            throw new InvalidInputException(Lang::t('err_empty_component'));
         }
 
         return $first;
@@ -791,7 +818,7 @@ final class ContentSynchronizer
             unset($data[$meta]);
         }
         if (($data['type'] ?? '') === '') {
-            throw new InvalidInputException('Element-Typ fehlt.');
+            throw new InvalidInputException(Lang::t('err_type_missing'));
         }
 
         $layoutForHook = [];
@@ -809,6 +836,26 @@ final class ContentSynchronizer
         $data['tstamp'] = $tstamp;
         $data['draggo_managed'] = '1';
         $data['cssID'] = '';
+
+        $props = [];
+        foreach ($data as $key => $value) {
+            if ($this->isPropField($key)) {
+                if ($value !== null && $value !== '' && $value !== '0') {
+                    $props[$key] = $value;
+                }
+                unset($data[$key]);
+            }
+        }
+        if ($props !== []) {
+            $existing = [];
+            if (!empty($data['draggo_props'])) {
+                $decoded = json_decode((string) $data['draggo_props'], true);
+                if (\is_array($decoded)) {
+                    $existing = $decoded;
+                }
+            }
+            $data['draggo_props'] = json_encode(array_merge($existing, $props), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }
 
         $this->connection->insert('tl_content', $this->onlyExistingColumns('tl_content', $data));
         $newId = (int) $this->connection->lastInsertId();
@@ -1077,6 +1124,7 @@ final class ContentSynchronizer
             'images'    => 'files',
             'list'      => 'lines',
             'pairs'     => 'pairs',      // title + text repeater
+            'details'   => 'details',    // label + value + note repeater
             'accordion' => 'accitems',  // title + rich-text repeater
             'iconlinks' => 'iconpairs', // icon + url repeater
             'bool'      => 'bool',
@@ -1116,8 +1164,8 @@ final class ContentSynchronizer
                     $field['accept'] = 'image';
                 } elseif ($widget === 'lines') {
                     $field['value'] = implode("\n", \is_array($val) ? array_map('strval', $val) : []);
-                } elseif ($widget === 'pairs' || $widget === 'accitems' || $widget === 'iconpairs') {
-                    // Repeatable {key,value} items — pass through as-is.
+                } elseif ($widget === 'pairs' || $widget === 'accitems' || $widget === 'iconpairs' || $widget === 'details') {
+                    // Repeatable {key,value(,note)} items — pass through as-is.
                     $field['value'] = \is_array($val) ? array_values(array_filter($val, 'is_array')) : [];
                 } elseif ($widget === 'select') {
                     $field['value'] = (string) $val;
@@ -1144,7 +1192,9 @@ final class ContentSynchronizer
             'blocktype'     => (string) ($row['draggo_blocktype'] ?? ''),
             'fields'        => $fields,
             'style'         => $style,
-            'styleControls' => \Vtinnovations\Draggo\Control\StyleSchema::for('draggo_block'),
+            // Part groups first (the block's own parts: card, title, badge …),
+            // then the generic element groups.
+            'styleControls' => array_merge(\Vtinnovations\Draggo\Control\StyleSchema::blockParts($spec !== null ? $spec->parts : []), \Vtinnovations\Draggo\Control\StyleSchema::for('draggo_block')),
             // AI block elements never force a field to be filled to save: optional
             // options (toggles, extra text, slides) must stay truly optional, and
             // the sandbox template renders empty fields harmlessly. Forcing every
@@ -1178,6 +1228,9 @@ final class ContentSynchronizer
                 'label'  => $spec['label'],
                 'value'  => '',
             ];
+            if (!empty($spec['maxlength'])) {
+                $field['maxlength'] = (int) $spec['maxlength'];
+            }
 
             if ($widget === 'headline') {
                 $field['value'] = $this->extractHeadline($row['headline'] ?? '');
@@ -1404,7 +1457,11 @@ final class ContentSynchronizer
             } elseif ($widget === 'datetime') {
                 $v = trim((string) $value);
                 $set[$key] = $v !== '' ? (int) strtotime($v) : 0;
-            } elseif (\in_array($key, ['draggo_space', 'draggo_div_thickness', 'draggo_div_width', 'draggo_car_per', 'draggo_car_speed', 'draggo_loop_cols', 'draggo_loop_limit', 'draggo_counter_start', 'draggo_counter_end', 'draggo_counter_duration', 'draggo_progress_value', 'draggo_flip_height', 'draggo_sm_levels', 'draggo_map_zoom', 'draggo_map_height', 'draggo_ga_cols', 'draggo_ga_gap'], true)) {
+            } elseif (\in_array($key, ['draggo_counter_start', 'draggo_counter_end'], true)) {
+                // Decimal-capable number (e.g. 99.4); comma accepted. Never '' (NOT NULL).
+                $v = str_replace(',', '.', trim((string) $value));
+                $set[$key] = preg_match('/^-?\d{1,12}(\.\d{1,6})?$/', $v) === 1 ? $v : '0';
+            } elseif (\in_array($key, ['draggo_space', 'draggo_div_thickness', 'draggo_div_width', 'draggo_car_per', 'draggo_car_speed', 'draggo_loop_cols', 'draggo_loop_limit', 'draggo_counter_duration', 'draggo_progress_value', 'draggo_flip_height', 'draggo_sm_levels', 'draggo_map_zoom', 'draggo_map_height', 'draggo_ga_cols', 'draggo_ga_gap'], true)) {
                 // Integer-backed columns must never receive '' (strict SQL).
                 $set[$key] = (int) $value;
             } else {
@@ -1533,6 +1590,7 @@ final class ContentSynchronizer
                     'list'   => array_values(array_filter(array_map('trim', preg_split('/\r?\n/', (string) $v) ?: []), static fn (string $s): bool => $s !== '')),
                     // Repeatable {key,value} items (title+text / title+html / icon+url).
                     'pairs', 'accordion', 'iconlinks' => $this->cleanPairs($v),
+                    'details' => $this->cleanPairs($v, true),
                     'select' => $this->validSelect((string) $v, $f['options'] ?? []),
                     'number', 'range' => is_numeric($v) ? $v + 0 : 0,
                     // richtext keeps HTML (rendered safely as Markup on the FE).
@@ -1552,7 +1610,7 @@ final class ContentSynchronizer
      *
      * @return list<array{key:string,value:string}>
      */
-    private function cleanPairs(mixed $v): array
+    private function cleanPairs(mixed $v, bool $withNote = false): array
     {
         $out = [];
         foreach (\is_array($v) ? $v : [] as $row) {
@@ -1561,10 +1619,11 @@ final class ContentSynchronizer
             }
             $k = (string) ($row['key'] ?? '');
             $val = (string) ($row['value'] ?? '');
-            if ($k === '' && $val === '') {
+            $note = $withNote ? (string) ($row['note'] ?? '') : '';
+            if ($k === '' && $val === '' && $note === '') {
                 continue;
             }
-            $out[] = ['key' => $k, 'value' => $val];
+            $out[] = $withNote ? ['key' => $k, 'value' => $val, 'note' => $note] : ['key' => $k, 'value' => $val];
         }
 
         return $out;
@@ -1631,29 +1690,47 @@ final class ContentSynchronizer
      *
      * @return list<int>
      */
-    public function publishedUnitIds(string $type): array
+    public function publishedUnitIds(string $type, int $rootId = 0): array
     {
-        try {
-            return array_map('intval', $this->connection->fetchFirstColumn(
-                "SELECT id FROM tl_draggo_unit WHERE type = :t AND published = '1' ORDER BY id",
-                ['t' => $type],
-            ));
-        } catch (\Throwable) {
-            return [];
-        }
+        return array_map(static fn (array $r): int => (int) $r['id'], $this->publishedUnits($type, $rootId));
     }
 
-    /** Whether any published unit of a type is set sticky (editor preview). */
-    public function hasStickyUnit(string $type): bool
+    /**
+     * Published units of a type that apply to a site root: units without a
+     * root restriction show everywhere; restricted ones only on their roots.
+     * $rootId 0 = unknown → only unrestricted units… plus all (legacy callers).
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function publishedUnits(string $type, int $rootId): array
     {
         try {
-            return (bool) $this->connection->fetchOne(
-                "SELECT id FROM tl_draggo_unit WHERE type = :t AND published = '1' AND sticky = '1' LIMIT 1",
+            $rows = $this->connection->fetchAllAssociative(
+                "SELECT * FROM tl_draggo_unit WHERE type = :t AND published = '1' ORDER BY id",
                 ['t' => $type],
             );
         } catch (\Throwable) {
-            return false;
+            return [];
         }
+
+        return array_values(array_filter($rows, static function (array $r) use ($rootId): bool {
+            $roots = array_map('intval', StringUtil::deserialize($r['roots'] ?? '', true));
+            $roots = array_values(array_filter($roots));
+
+            return $roots === [] || $rootId === 0 || \in_array($rootId, $roots, true);
+        }));
+    }
+
+    /** Whether any published unit of a type is set sticky (editor preview). */
+    public function hasStickyUnit(string $type, int $rootId = 0): bool
+    {
+        foreach ($this->publishedUnits($type, $rootId) as $u) {
+            if (($u['sticky'] ?? '') === '1') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Binary file UUID → files/ path (for the editor). */
@@ -2032,6 +2109,27 @@ final class ContentSynchronizer
             return $max + self::SORT_STEP;
         }
 
+        $mid = $this->midpointAfter($pid, $afterId, $ptable);
+        if ($mid !== null) {
+            return $mid;
+        }
+
+        // The gap after $afterId is used up: no integer is left between it and
+        // the next element, so every further insert here would reuse a sorting
+        // that already exists and ORDER BY sorting would leave the two in an
+        // order the database picks. Spread the container back out in full
+        // steps — then there is room again.
+        $this->respace('tl_content', 'pid = :pid AND ptable = :ptable', ['pid' => $pid, 'ptable' => $ptable]);
+
+        return $this->midpointAfter($pid, $afterId, $ptable) ?? self::SORT_STEP;
+    }
+
+    /**
+     * Free sorting value directly after $afterId, or null when the gap to the
+     * next element is exhausted (no integer strictly between the two).
+     */
+    private function midpointAfter(int $pid, int $afterId, string $ptable): ?int
+    {
         $current = (int) $this->connection->fetchOne(
             'SELECT sorting FROM tl_content WHERE id = :id',
             ['id' => $afterId],
@@ -2043,12 +2141,36 @@ final class ContentSynchronizer
             ['pid' => $pid, 'ptable' => $ptable, 'sorting' => $current],
         );
 
-        // Gap exists → place midway; otherwise append a full step.
-        if ($next !== false && $next !== null) {
-            return (int) (($current + (int) $next) / 2) ?: $current + 1;
+        if ($next === false || $next === null) {
+            return $current + self::SORT_STEP; // last one → append a full step
         }
 
-        return $current + self::SORT_STEP;
+        $mid = (int) (($current + (int) $next) / 2);
+
+        return $mid > $current ? $mid : null;
+    }
+
+    /**
+     * Renumber one container's rows in full SORT_STEP increments, keeping the
+     * order they are in. tstamp is left alone: nothing about the elements
+     * themselves changed.
+     *
+     * @param array<string,scalar> $params
+     */
+    private function respace(string $table, string $where, array $params): void
+    {
+        // All or nothing: a half-renumbered container could collide with the
+        // values the remaining rows still hold.
+        $this->connection->transactional(function (Connection $conn) use ($table, $where, $params): void {
+            $sorting = self::SORT_STEP;
+            foreach ($conn->fetchFirstColumn(
+                \sprintf('SELECT id FROM %s WHERE %s ORDER BY sorting, id', $table, $where),
+                $params,
+            ) as $id) {
+                $conn->update($table, ['sorting' => $sorting], ['id' => (int) $id]);
+                $sorting += self::SORT_STEP;
+            }
+        });
     }
 
     private function rowToDto(array $row): ContentElementDto

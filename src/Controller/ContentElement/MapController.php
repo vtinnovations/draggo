@@ -19,6 +19,7 @@ use Contao\CoreBundle\DependencyInjection\Attribute\AsContentElement;
 use Contao\CoreBundle\Twig\FragmentTemplate;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Google Maps (Tier 5): embeds a map for an address/place via the key-less
@@ -49,7 +50,6 @@ class MapController extends AbstractDraggoElementController
         // (not the static place card that swallows clicks → Google redirect).
         $page = $GLOBALS['objPage'] ?? null;
         $hl = \is_object($page) ? strtolower(substr((string) ($page->language ?? 'de'), 0, 2)) : 'de';
-        $en = $hl !== '' && !str_starts_with($hl, 'de');
         $src = 'https://maps.google.com/maps?q=' . rawurlencode($query) . '&t=m&z=' . $zoom . '&hl=' . rawurlencode($hl) . '&ie=UTF8&iwloc=&output=embed';
         $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
@@ -57,10 +57,8 @@ class MapController extends AbstractDraggoElementController
         $open = '<div class="' . trim('draggo-map ' . $cls) . '"' . $idAttr . ' style="--map-h:' . $h . 'px">';
 
         if ($consent) {
-            $msg = $en
-                ? 'To protect your data, the map is only loaded from Google after your consent.'
-                : 'Zum Schutz Ihrer Daten wird die Karte erst nach Ihrer Zustimmung von Google geladen.';
-            $btn = $en ? 'Load map' : 'Karte laden';
+            $msg = Lang::t('fe_map_consent');
+            $btn = Lang::t('fe_map_load');
 
             return new Response(
                 $open

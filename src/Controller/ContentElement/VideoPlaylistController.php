@@ -20,6 +20,7 @@ use Contao\CoreBundle\Twig\FragmentTemplate;
 use Contao\StringUtil;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Video playlist (Tier 5): a main player + a clickable list. Supports YouTube
@@ -70,7 +71,7 @@ class VideoPlaylistController extends AbstractDraggoElementController
 
         return new Response(
             '<div class="' . trim('draggo-vplaylist ' . $cls) . '"' . $idAttr . ' style="--vp-ratio:' . $ratio . '">'
-            . '<div class="draggo-vp-stage"><button type="button" class="draggo-vp-play" data-i="0" aria-label="Video abspielen">▶</button></div>'
+            . '<div class="draggo-vp-stage"><button type="button" class="draggo-vp-play" data-i="0" aria-label="' . Lang::t('fe_video_play') . '">▶</button></div>'
             . '<ul class="draggo-vp-list">' . $list . '</ul>'
             . '</div>',
         );

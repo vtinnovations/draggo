@@ -33,5 +33,10 @@ $GLOBALS['TL_DCA']['tl_draggo_history'] = [
         'ptable'   => ['sql' => "varchar(64) NOT NULL default ''"],
         'label'    => ['sql' => "varchar(128) NOT NULL default ''"],
         'snapshot' => ['sql' => 'longblob NULL'],
+        // '1' = automatic point (editor opened / before a risky action);
+        // kept and pruned separately from manual points.
+        'auto'     => ['sql' => "char(1) NOT NULL default ''"],
+        // sha1 of the snapshot payload — identical states aren't saved twice.
+        'hash'     => ['sql' => "varchar(40) NOT NULL default ''"],
     ],
 ];

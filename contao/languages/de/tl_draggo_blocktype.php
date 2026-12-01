@@ -9,3 +9,5 @@ $GLOBALS['TL_LANG']['tl_draggo_blocktype']['type']      = ['Schlüssel', 'Eindeu
 $GLOBALS['TL_LANG']['tl_draggo_blocktype']['label']     = ['Name', 'Anzeigename im Editor.'];
 $GLOBALS['TL_LANG']['tl_draggo_blocktype']['category']  = ['Kategorie', 'Gruppierung in der Palette.'];
 $GLOBALS['TL_LANG']['tl_draggo_blocktype']['published'] = ['Veröffentlicht', 'Nur veröffentlichte Typen erscheinen im Editor.'];
+
+$GLOBALS['TL_LANG']['tl_draggo_blocktype']['delete_confirm'] = 'Element-Typ wirklich löschen? Platzierte Instanzen rendern dann nicht mehr.';

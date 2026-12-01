@@ -176,6 +176,11 @@ element gets its own Style tab with the options described in
 [Content Elements](#content-elements) and
 [Design Tokens](#design-tokens-globals).
 
+In a headline or a text element's title, words wrapped in `*stars*` are
+rendered as accent words and take the accent colour set under
+**Style → Typography** — useful for highlighting part of a heading without
+splitting it into separate elements.
+
 The editor reads the available element types directly from Contao's own
 registry, so it never offers an element that does not actually exist. Native
 Draggo elements ship with curated inline fields; for every other content
@@ -307,7 +312,8 @@ pages are editable without conversion.
 ## Design Tokens ("Globals")
 
 Under "Globals", site-wide design tokens (colours, spacing, fonts, corner
-radii, shadows) and global default typography (body, headings, links) can be
+radii, shadows, container widths) and global default typography (body,
+headings, links) can be
 maintained centrally. Elements reference these values; a change takes effect
 immediately across every element using it, without editing each element
 individually. This feature is part of the Pro licence.
@@ -381,11 +387,20 @@ added, reordered and edited in the editor.
 - Licence management (see below) is reserved for administrators only.
 - All other Draggo functionality requires the usual Contao editing rights on
   articles and pages.
-- The AI generator has two dedicated permissions, assignable per user group
-  under **User groups → Draggo**:
+- Site-wide settings are separate from page content. Changing Globals (design
+  tokens and default styles), applying a header/footer layout or deleting a
+  shared component affects every page of the site, so each needs its own
+  permission rather than article rights alone.
+- Writing into the upload folder from Draggo's media picker (upload, move,
+  create folder) follows Contao's own **Files** module right. Browsing and
+  picking existing files does not, so an editor without the file manager can
+  still place media that is already there.
+- Draggo has three dedicated permissions, assignable per user group under
+  **User groups → Draggo**:
 
   | Permission | Meaning |
   |---|---|
+  | Change site-wide Draggo settings | Globals, header/footer layouts, shared components. |
   | Use the AI element generator | Allows using the AI generator. |
   | Delete AI element types | Allows deleting AI-generated element types. |
 
@@ -418,7 +433,8 @@ The activation status is shown in the backend in plain language, including:
 - The licence does not apply to any of the configured domains.
 - The stored package does not entitle use of Draggo.
 - The licence is not yet valid.
-- The stored licence needs a one-time refresh.
+- The licence has been withdrawn for this domain.
+- The licence could not be confirmed for too long.
 - Signature verification is unavailable on this server (PHP Sodium is
   missing).
 - The stored licence could not be verified.
@@ -428,6 +444,29 @@ additionally confirmed server-side; it is stored outside the publicly
 reachable web directory. The registration service can also actively push
 licence changes to the installation; that transmission is likewise
 authenticated and fully verified before anything is applied.
+
+### Changing the licensed domain
+
+A licence is bound to the domains registered for it at v-t.one. When a domain
+is removed there, or moved to another website, the registration service tells
+the previous installation immediately; that installation releases the Pro
+features at once and Contao carries on unchanged. Content, pages and settings
+are left completely intact.
+
+If one installation serves several domains of the same licence, only the
+removed domain is affected — the others stay activated.
+
+Two points are handled deliberately:
+
+- **Restoring an older backup does not bring a withdrawn licence back.** The
+  installation remembers the most recent confirmed licence revision, and an
+  older one — valid though it may be in itself — is no longer accepted. If the
+  domain is licensed again later, that works normally.
+- **The withdrawal takes effect even if the installation cannot be reached.**
+  A licence is only valid locally until its next due confirmation. If that
+  confirmation fails for an extended period (roughly six weeks), the Pro
+  features are locked until the licence can be confirmed again. Short outages
+  of the registration service have no effect.
 
 ## Feature Status Table
 

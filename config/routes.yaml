@@ -299,6 +299,13 @@ draggo_api_files_folder:
     defaults:
         _scope: backend
 
+draggo_api_files_move:
+    path: /contao/draggo/api/files/move
+    controller: Vtinnovations\Draggo\Controller\Api\FilesApiController::move
+    methods: [POST]
+    defaults:
+        _scope: backend
+
 draggo_api_palette:
     path: /contao/draggo/api/palette
     controller: Vtinnovations\Draggo\Controller\Api\PaletteApiController::list
@@ -328,6 +335,71 @@ draggo_api_history_snapshot:
 draggo_api_history_restore:
     path: /contao/draggo/api/history/{id}/restore
     controller: Vtinnovations\Draggo\Controller\Api\HistoryApiController::restore
+    methods: [POST]
+    requirements:
+        id: \d+
+    defaults:
+        _scope: backend
+
+# Whole-page history (all containers + header/footer) for the History panel,
+# and the automatic "editor opened" points.
+draggo_api_page_history:
+    path: /contao/draggo/api/page/{id}/history
+    controller: Vtinnovations\Draggo\Controller\Api\HistoryApiController::listPage
+    methods: [GET]
+    requirements:
+        id: \d+
+    defaults:
+        _scope: backend
+
+draggo_api_page_history_auto:
+    path: /contao/draggo/api/page/{id}/history/auto
+    controller: Vtinnovations\Draggo\Controller\Api\HistoryApiController::autoPage
+    methods: [POST]
+    requirements:
+        id: \d+
+    defaults:
+        _scope: backend
+
+# Undo / Redo (editor session): capture before a change, apply to go back.
+draggo_api_undo_capture:
+    path: /contao/draggo/api/undo/capture
+    controller: Vtinnovations\Draggo\Controller\Api\HistoryApiController::undoCapture
+    methods: [POST]
+    defaults:
+        _scope: backend
+
+draggo_api_undo_apply:
+    path: /contao/draggo/api/undo/{id}/apply
+    controller: Vtinnovations\Draggo\Controller\Api\HistoryApiController::undoApply
+    methods: [POST]
+    requirements:
+        id: \d+
+    defaults:
+        _scope: backend
+
+# Global units (header/footer/section).
+draggo_api_unit_history:
+    path: /contao/draggo/api/unit/{id}/history
+    controller: Vtinnovations\Draggo\Controller\Api\HistoryApiController::listUnit
+    methods: [GET]
+    requirements:
+        id: \d+
+    defaults:
+        _scope: backend
+
+draggo_api_unit_history_snapshot:
+    path: /contao/draggo/api/unit/{id}/history/snapshot
+    controller: Vtinnovations\Draggo\Controller\Api\HistoryApiController::snapshotUnit
+    methods: [POST]
+    requirements:
+        id: \d+
+    defaults:
+        _scope: backend
+
+draggo_api_unit_history_auto:
+    path: /contao/draggo/api/unit/{id}/history/auto
+    controller: Vtinnovations\Draggo\Controller\Api\HistoryApiController::autoUnit
     methods: [POST]
     requirements:
         id: \d+
@@ -611,5 +683,23 @@ draggo_api_form_field_duplicate:
     controller: Vtinnovations\Draggo\Controller\Api\FormApiController::duplicateField
     methods: [POST]
     requirements: { id: \d+ }
+    defaults:
+        _scope: backend
+
+draggo_api_unit_header_layouts:
+    path: /contao/draggo/api/unit/{id}/header-layouts
+    controller: Vtinnovations\Draggo\Controller\Api\HeaderLayoutApiController::list
+    methods: [GET]
+    requirements:
+        id: \d+
+    defaults:
+        _scope: backend
+
+draggo_api_unit_header_layout_apply:
+    path: /contao/draggo/api/unit/{id}/header-layout
+    controller: Vtinnovations\Draggo\Controller\Api\HeaderLayoutApiController::apply
+    methods: [POST]
+    requirements:
+        id: \d+
     defaults:
         _scope: backend

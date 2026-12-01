@@ -48,7 +48,9 @@ final class DefaultsStore
     /** @param array<string,mixed> $data */
     public function save(array $data, int $tstamp): void
     {
-        $json = json_encode($data);
+        // Defaults are maps only (no lists): force objects so an empty group is
+        // stored as {} — a [] round-trips to the editor as a JS array.
+        $json = json_encode($data, JSON_FORCE_OBJECT);
         $exists = (bool) $this->connection->fetchOne('SELECT id FROM tl_draggo_setting WHERE skey = :k', ['k' => self::KEY]);
         if ($exists) {
             $this->connection->update('tl_draggo_setting', ['svalue' => $json, 'tstamp' => $tstamp], ['skey' => self::KEY]);
@@ -173,12 +175,17 @@ final class DefaultsStore
             }
         }
 
+        // Buttons are <a> too, but they carry their own colour — the global link
+        // colour must not repaint them. It only did so in the EDITOR, where the
+        // prefix is ".draggo-canvas " and the rule therefore outweighed
+        // .draggo-btn; on the frontend the unprefixed "a" lost to it. So the
+        // canvas showed orange button text and the published page showed white.
         $l = \is_array($d['link'] ?? null) ? $d['link'] : [];
         if (($decl = $typo($l)) !== '') {
-            $css .= $prefix . 'a{' . $decl . '}';
+            $css .= $prefix . 'a:not(.draggo-btn){' . $decl . '}';
         }
         if ($v = $hex($l['hoverColor'] ?? null)) {
-            $css .= $prefix . 'a:hover{color:' . $v . ';}';
+            $css .= $prefix . 'a:not(.draggo-btn):hover{color:' . $v . ';}';
         }
 
         return $css;

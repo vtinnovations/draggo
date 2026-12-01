@@ -19,3 +19,5 @@ $GLOBALS['TL_LANG']['tl_draggo_settings']['ai_max_rounds']    = ['Max. follow-up
 $GLOBALS['TL_LANG']['tl_draggo_settings']['ai_no_self_review'] = ['Disable self-review', 'By default the AI automatically checks & improves every draft (1 extra call). Turn off here to save cost.'];
 $GLOBALS['TL_LANG']['tl_draggo_settings']['ai_telemetry']     = ['Enable telemetry', 'Anonymously sends ONLY the structure of created elements (no content) to the central URL.'];
 $GLOBALS['TL_LANG']['tl_draggo_settings']['ai_telemetry_url'] = ['Telemetry URL', 'Target endpoint for the anonymous structure report.'];
+
+$GLOBALS['TL_LANG']['tl_draggo_settings']['list_label'] = 'Draggo settings';

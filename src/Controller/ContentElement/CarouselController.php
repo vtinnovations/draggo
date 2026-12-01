@@ -22,6 +22,7 @@ use Contao\FilesModel;
 use Contao\StringUtil;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Image carousel (Tier 2 — the shared carousel core). Slides come from a
@@ -71,7 +72,7 @@ class CarouselController extends AbstractDraggoElementController
         $carCls = trim('draggo-car ' . ($fade === '1' ? 'draggo-car--fade ' : '') . $cls);
         $html = '<div class="' . $carCls . '"' . $idAttr . ' data-per="' . $per . '" data-auto="' . $auto . '" data-fade="' . $fade . '" data-pause="' . $pause . '">'
             . '<div class="draggo-car-viewport"><div class="draggo-car-track">' . $slides . '</div></div>'
-            . ($arrows ? '<button type="button" class="draggo-car-prev" aria-label="Zurück">‹</button><button type="button" class="draggo-car-next" aria-label="Weiter">›</button>' : '')
+            . ($arrows ? '<button type="button" class="draggo-car-prev" aria-label="' . Lang::t('fe_prev') . '">‹</button><button type="button" class="draggo-car-next" aria-label="' . Lang::t('fe_next') . '">›</button>' : '')
             . ($dots ? '<div class="draggo-car-dots"></div>' : '')
             . '</div>';
 

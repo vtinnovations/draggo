@@ -19,6 +19,7 @@ use Contao\PageModel;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\HttpFoundation\Response;
 use Vtinnovations\Draggo\Agent\UsageSignal;
+use Vtinnovations\Draggo\Draggo;
 use Vtinnovations\Draggo\Exception\AccessDeniedException;
 use Vtinnovations\Draggo\Security\RequestGuard;
 use Vtinnovations\Draggo\Settings\EditionProfile;
@@ -27,6 +28,7 @@ use Vtinnovations\Draggo\EventListener\GoogleFontsListener;
 use Vtinnovations\Draggo\Font\GoogleFonts;
 use Vtinnovations\Draggo\Token\DefaultsStore;
 use Vtinnovations\Draggo\Token\TokenStore;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Renders the editor shell — a backend-authenticated HTML page that boots the
@@ -72,31 +74,45 @@ final class EditorController
             return null;
         }
 
-        // An expired licence reads very differently from never-licensed: the
-        // customer's site is fine, only editing stopped. Say so, or support
-        // gets a panic ticket about a "broken" website.
-        [$heading, $text] = EditionProfile::REASON_EXPIRED === $profile->reason
-            ? [
-                'Draggo-Lizenz abgelaufen',
-                'Deine Inhalte bleiben unverändert — der Editor ist gesperrt. '
-                . 'Verlängere die Lizenz und wähle unter <strong>Einstellungen → Draggo Licence management</strong> „Lizenz aktualisieren".',
-            ]
-            : [
-                'Draggo ist nicht lizenziert',
-                'Der visuelle Editor ist gesperrt. Trage einen gültigen Lizenzschlüssel unter '
-                . '<strong>Einstellungen → Draggo Licence management</strong> ein.',
-            ];
+        // A licence that lapsed, moved away or went stale reads very differently
+        // from never-licensed: the customer's site is fine, only editing
+        // stopped. Say which, or support gets a panic ticket about a "broken"
+        // website — and in the withdrawal case, one from the wrong customer.
+        [$heading, $text] = match ($profile->reason) {
+            EditionProfile::REASON_EXPIRED => [
+                Lang::t('lock_expired_title'),
+                Lang::t('lock_expired_text'),
+            ],
+            EditionProfile::REASON_REVOKED, EditionProfile::REASON_ROLLBACK => [
+                Lang::t('lock_revoked_title'),
+                Lang::t('lock_revoked_text'),
+            ],
+            EditionProfile::REASON_REFRESH => [
+                Lang::t('lock_refresh_title'),
+                Lang::t('lock_refresh_text'),
+            ],
+            default => [
+                Lang::t('lock_none_title'),
+                Lang::t('lock_none_text'),
+            ],
+        };
+
+        // Heading and text are trusted language strings (the text carries
+        // <strong> markup), so they are interpolated unescaped as before.
+        $htmlLang = Lang::t('lock_html_lang');
+        $pageTitle = Lang::t('lock_page_title');
+        $footer = Lang::t('lock_footer', '<a href="https://v-t.one" target="_blank" rel="noopener">v-t.one</a>');
 
         $html = <<<HTML
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><title>Draggo — Lizenz erforderlich</title>
+<html lang="{$htmlLang}"><head><meta charset="utf-8"><title>{$pageTitle}</title>
 <style>body{font:16px/1.6 system-ui,sans-serif;background:#0f1115;color:#e6e9ef;margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh}
 .b{max-width:32rem;padding:2rem;background:#171a21;border:1px solid #2a2f3a;border-radius:12px}
 h1{margin:0 0 .5rem;font-size:1.25rem}a{color:#7c3aed}</style>
 </head><body><div class="b">
 <h1>{$heading}</h1>
 <p>{$text}</p>
-<p>Schlüssel und Verlängerung unter <a href="https://v-t.one" target="_blank" rel="noopener">v-t.one</a>.</p>
+<p>{$footer}</p>
 </div></body></html>
 HTML;
 
@@ -178,13 +194,6 @@ HTML;
     }
 
     /**
-     * Bump on every asset change so browsers/proxies never serve a stale
-     * editor bundle. (Standalone shell page → query string is fine here; this
-     * is NOT TL_JAVASCRIPT/TL_CSS, so the Contao Combiner is not involved.)
-     */
-    private const ASSET_VERSION = '20260627rev14';
-
-    /**
      * Absolute frontend URL of the page being edited, for the "live preview"
      * button. Empty for units (no standalone FE URL) or if it can't resolve.
      */
@@ -218,7 +227,9 @@ HTML;
             'UTF-8',
         );
         $mode = $mode === 'unit' ? 'unit' : 'page';
-        $v = self::ASSET_VERSION;
+        // Standalone shell page → a query string is fine here; this is NOT
+        // TL_JAVASCRIPT/TL_CSS, so the Contao Combiner is not involved.
+        $v = Draggo::ASSET_VERSION;
         $previewUrl = htmlspecialchars($this->previewUrl($mode, $id), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         // Editor UI language follows the backend user's profile language.
         // German is fully built-in; everything else falls back to English.
@@ -242,6 +253,7 @@ HTML;
         // Landing-page stylesheet — ONLY if the separate landing bundle is
         // actually installed (otherwise the link 404s with a text/html body and
         // the browser logs a MIME error).
+        $noscript = Lang::t('editor_noscript');
         $landingCss = 'bundles/vtinnovationsdraggolanding/draggo-landing.css';
         $landingLink = $this->publicFileExists($landingCss)
             ? '<link rel="stylesheet" href="/' . $landingCss . '?v=' . $v . '">'
@@ -285,7 +297,7 @@ HTML;
          data-csrf-token="{$token}"
          data-preview-url="{$previewUrl}"
          data-api-base="/contao/draggo/api">
-        <noscript>Draggo benötigt JavaScript.</noscript>
+        <noscript>{$noscript}</noscript>
     </div>
     <script src="/bundles/draggo/draggo-frontend.js?v={$v}" defer></script>
     <script src="/bundles/draggo/draggo-editor.js?v={$v}" defer></script>

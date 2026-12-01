@@ -18,6 +18,7 @@ use Contao\CoreBundle\Security\Authentication\Token\TokenChecker;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Vtinnovations\Draggo\Settings\EditionProfile;
 use Vtinnovations\Draggo\Settings\EditionResolver;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Injects a floating Draggo launch button into the FRONTEND of every page, but
@@ -72,7 +73,7 @@ final class FrontendToolbarListener
 
         $v = self::ICON_VERSION;
         $html = '<link rel="stylesheet" href="/bundles/draggo/draggo-toolbar.css?v=' . $v . '">'
-            . '<a id="draggo-launch" href="' . $editUrl . '" title="Mit Draggo bearbeiten" aria-label="Mit Draggo bearbeiten">'
+            . '<a id="draggo-launch" href="' . $editUrl . '" title="' . Lang::t('fe_toolbar_edit') . '" aria-label="' . Lang::t('fe_toolbar_edit') . '">'
             . '<img class="draggo-launch-img" src="/bundles/draggo/draggo-launch.png?v=' . $v . '" alt="" width="56" height="56"></a>'
             . '<script>(function(){var b=document.getElementById("draggo-launch");if(b&&b.parentNode!==document.documentElement){document.documentElement.appendChild(b);}})();</script>';
 

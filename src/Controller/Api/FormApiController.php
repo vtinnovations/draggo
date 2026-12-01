@@ -20,6 +20,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Vtinnovations\Draggo\Exception\AccessDeniedException;
 use Vtinnovations\Draggo\Form\FormBuilder;
 use Vtinnovations\Draggo\Security\RequestGuard;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Backend API for the visual form builder. CRUD on real tl_form / tl_form_field
@@ -50,7 +51,7 @@ final class FormApiController
             return $g;
         }
         if (!$this->builder->formExists($id)) {
-            return new JsonResponse(['error' => ['code' => 'not_found', 'message' => 'Formular nicht gefunden.']], Response::HTTP_NOT_FOUND);
+            return new JsonResponse(['error' => ['code' => 'not_found', 'message' => Lang::t('err_form_not_found')]], Response::HTTP_NOT_FOUND);
         }
 
         return new JsonResponse([
@@ -77,11 +78,11 @@ final class FormApiController
             return $g;
         }
         if (!$this->builder->formExists($id)) {
-            return new JsonResponse(['error' => ['code' => 'not_found', 'message' => 'Formular nicht gefunden.']], Response::HTTP_NOT_FOUND);
+            return new JsonResponse(['error' => ['code' => 'not_found', 'message' => Lang::t('err_form_not_found')]], Response::HTTP_NOT_FOUND);
         }
         $kind = (string) ($this->body($request)['kind'] ?? 'text');
         if (!\in_array($kind, FormBuilder::kinds(), true)) {
-            return new JsonResponse(['error' => ['code' => 'bad_kind', 'message' => 'Unbekannter Feldtyp.']], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return new JsonResponse(['error' => ['code' => 'bad_kind', 'message' => Lang::t('err_form_field_type')]], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
         $fieldId = $this->builder->addField($id, $kind, time());
 
@@ -135,7 +136,7 @@ final class FormApiController
             return $g;
         }
         if (!$this->builder->formExists($id)) {
-            return new JsonResponse(['error' => ['code' => 'not_found', 'message' => 'Formular nicht gefunden.']], Response::HTTP_NOT_FOUND);
+            return new JsonResponse(['error' => ['code' => 'not_found', 'message' => Lang::t('err_form_not_found')]], Response::HTTP_NOT_FOUND);
         }
         $this->builder->updateFormMeta($id, $this->body($request), time());
 

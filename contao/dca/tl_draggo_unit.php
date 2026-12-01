@@ -55,7 +55,7 @@ $GLOBALS['TL_DCA']['tl_draggo_unit'] = [
             'delete' => [
                 'href'       => 'act=delete',
                 'icon'       => 'delete.svg',
-                'attributes' => 'onclick="if(!confirm(\'Wirklich löschen?\'))return false;"',
+                'attributes' => 'onclick="if(!confirm(\'' . ($GLOBALS['TL_LANG']['tl_draggo_unit']['delete_confirm'] ?? 'Wirklich löschen?') . '\'))return false;"',
             ],
             'show' => [
                 'href' => 'act=show',
@@ -64,7 +64,7 @@ $GLOBALS['TL_DCA']['tl_draggo_unit'] = [
         ],
     ],
     'palettes' => [
-        'default' => '{title_legend},title,type;{options_legend},sticky;{publish_legend},published',
+        'default' => '{title_legend},title,type;{options_legend},sticky;{scope_legend},roots;{publish_legend},published',
     ],
     'fields' => [
         'id'     => ['sql' => 'int(10) unsigned NOT NULL auto_increment'],
@@ -92,6 +92,14 @@ $GLOBALS['TL_DCA']['tl_draggo_unit'] = [
             'exclude'   => true,
             'eval'      => ['tl_class' => 'w50'],
             'sql'       => "char(1) NOT NULL default ''",
+        ],
+        // Site roots this unit appears on (empty = every root). Lets a second
+        // website / page root have its own header and footer.
+        'roots' => [
+            'inputType' => 'pageTree',
+            'exclude'   => true,
+            'eval'      => ['multiple' => true, 'fieldType' => 'checkbox', 'tl_class' => 'clr'],
+            'sql'       => 'blob NULL',
         ],
         'published' => [
             'inputType' => 'checkbox',

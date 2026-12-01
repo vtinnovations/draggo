@@ -1,3 +1,5 @@
+/* Default accent for built-in components. Zero specificity (:where) so a site token named "accent" (emitted as :root{--bld-color-accent}) always wins. */
+:where(:root) { --bld-color-accent: #0a66ff; }
 /*
  * Draggo
  *
@@ -33,16 +35,65 @@
 /* Atomic widgets — base look (overridable via the element Style tab). */
 /* Block-level + fit-content so the pill keeps its size yet centres via the
    element alignment (--bld-ml/--bld-mr auto-margins). btnFull overrides width. */
-.draggo-btn { display: block; width: -moz-fit-content; width: fit-content; max-width: 100%; margin-left: var(--bld-ml, 0); margin-right: var(--bld-mr, auto); padding: .7rem 1.4rem; background: #0a66ff; color: #fff; border-radius: 6px; text-decoration: none; font-weight: 600; line-height: 1.2; transition: filter .15s; }
+.draggo-btn { display: block; width: -moz-fit-content; width: fit-content; max-width: 100%; margin-left: var(--bld-ml, 0); margin-right: var(--bld-mr, auto); padding: .7rem 1.4rem; background: var(--bld-color-accent); color: #fff; border-radius: 6px; text-decoration: none; font-weight: 600; line-height: 1.2; transition: filter .15s; }
 /* Don't force white on hover — keep the element's own colour so a user-set
    button text colour (or btnHoverColor) survives the hover. */
 .draggo-btn:hover { filter: brightness(1.08); }
 .draggo-divider { border: 0; border-top: 1px solid currentColor; }
+/* Reset the <hr> block margin; the element's own margin (Style tab,
+   .draggo-el-N, emitted later) overrides it. */
+.draggo-divider, .draggo-divider-wrap { margin-top: 0; margin-bottom: 0; }
 .draggo-spacer { width: 100%; }
+/* A grid row nested inside a column lines up with the column content: no second
+   container gutter (one-class weight: beats the Bootstrap default, a padding set on the row still wins). */
+:where([class*="col-"]) > .container, :where([class*="col-"]) > .container-fluid { padding-left: 0; padding-right: 0; }
+/* A column is a positioning context, so an element set to "absolute" inside one
+   anchors to THAT column. Without this the column stayed static and the element
+   resolved against the container instead — landing somewhere unrelated, while
+   the editor canvas (which already sets position:relative on .draggo-col)
+   showed it correctly. :where() keeps the weight at zero so any explicit
+   position from the Style tab still wins. */
+:where([class*="col-"]) { position: relative; }
+/* An AI block or a quote card that is the ONLY real element in a grid column
+   fills it, so a row of cards gets equal heights (the block's own root uses
+   height:100%). "Only real element" has to ignore three kinds of sibling the
+   renderer injects: the <style> a column emits for the NEXT column's
+   responsive CSS, the <style> an AI block emits for its own, and the
+   background media/overlay layers. :only-of-type used to stand in for that,
+   but it only looks at the tag name — a <figure> stayed "only of type" next
+   to a text element, so a quote sharing its column stretched to the full
+   column height and pushed that text out the bottom. :has() on the column
+   states the real condition. :where() keeps the weight exactly where
+   :only-of-type had it, so an explicit height from the Style tab still wins.
+   Without :has() support the rule drops out and the cards simply keep their
+   own heights. */
+[class*="col-"]:where(:not(:has(> :not(.draggo-blk, style, .draggo-bg-media, .draggo-bg-overlay)))) > .draggo-blk { height: 100%; }
+.draggo-quote { box-sizing: border-box; }
+[class*="col-"]:where(:not(:has(> :not(.draggo-quote, style, .draggo-bg-media, .draggo-bg-overlay)))) > .draggo-quote { height: 100%; display: flex; flex-direction: column; }
+/* ...and the author name sits at the bottom of every card in the row. */
+[class*="col-"]:where(:not(:has(> :not(.draggo-quote, style, .draggo-bg-media, .draggo-bg-overlay)))) > .draggo-quote > .draggo-quote-author { margin-top: auto; padding-top: .6rem; }
+/* Touch screens / small widths: text-link elements get a finger-sized tap area
+   (an 18px-tall inline link is hard to hit). */
+@media (pointer: coarse), (max-width: 991px) {
+  .content-hyperlink > a { display: inline-block; padding-block: .4em; }
+}
+/* Row slider navigation (arrows + dots below the slides). */
+.draggo-slider-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 22px; }
+.draggo-slider-nav[hidden] { display: none; }
+/* One slide visible: natural heights, the track follows the current slide. */
+.draggo-slider-adaptive { align-items: flex-start !important; overflow-y: hidden; transition: height .3s ease; }
+.draggo-slider-prev, .draggo-slider-next { width: 42px; height: 42px; border-radius: 50%; border: 1px solid currentColor; background: transparent; color: inherit; font-size: 24px; line-height: 1; cursor: pointer; opacity: .75; transition: opacity .2s, transform .2s; }
+.draggo-slider-prev:hover, .draggo-slider-next:hover { opacity: 1; transform: scale(1.06); }
+.draggo-slider-dots { display: flex; gap: 8px; }
+.draggo-slider-dot { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 50%; background: currentColor; opacity: .25; cursor: pointer; transition: opacity .2s, transform .2s; }
+.draggo-slider-dot.is-active { opacity: .9; transform: scale(1.25); }
 /* Icon-Box / Image-Box */
-.draggo-box { display: flex; gap: 1rem; }
-.draggo-box--top { flex-direction: column; align-items: flex-start; }
+.draggo-box { display: flex; gap: 1rem; box-sizing: border-box; } /* padding stays inside a set height/width (e.g. height:100%) */
+/* Icon on top follows the element alignment (Style → align sets --bld-justify). */
+.draggo-box--top { flex-direction: column; align-items: var(--bld-justify, flex-start); }
 .draggo-box--right { flex-direction: row-reverse; }
+/* Side layouts: the icon/image keeps its own height (no stretching to the text). */
+.draggo-box:not(.draggo-box--top) > .draggo-box-media { align-self: flex-start; flex: 0 0 auto; }
 .draggo-box-media img { display: block; max-width: 100%; height: auto; }
 .draggo-iconbox .draggo-box-media img { width: 56px; height: auto; }
 .draggo-box-title { margin: 0 0 .35rem; }
@@ -56,6 +107,14 @@
 .draggo-acc-ico::before { left: 0; top: 45%; width: 100%; height: 2px; }
 .draggo-acc-ico::after { left: 45%; top: 0; width: 2px; height: 100%; }
 .draggo-acc-item.is-open .draggo-acc-ico::after { transform: scaleY(0); }
+/* Custom accordion icon (Style → Accordion icon): replaces the CSS "+". */
+.draggo-acc-ico--custom { display: inline-flex; align-items: center; justify-content: center; font-size: .9em; width: auto; height: auto; line-height: 1; transition: transform .2s; }
+.draggo-acc-ico--custom::before, .draggo-acc-ico--custom::after { content: none; }
+.draggo-acc-ico--custom > span { display: inline-flex; }
+.draggo-acc-ico--custom svg { width: 1em; height: 1em; }
+.draggo-acc-ico--custom .draggo-acc-i-open { display: none; }
+.draggo-acc-item.is-open .draggo-acc-ico--custom.has-open .draggo-acc-i-open { display: inline-flex; }
+.draggo-acc-item.is-open .draggo-acc-ico--custom.has-open .draggo-acc-i-closed { display: none; }
 .draggo-acc-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .25s; }
 .draggo-acc-item.is-open .draggo-acc-body { grid-template-rows: 1fr; }
 .draggo-acc-inner { overflow: hidden; }
@@ -82,6 +141,7 @@
 
 /* Loop grid (cards) */
 .draggo-loop { display: grid; grid-template-columns: repeat(var(--cols, 3), 1fr); gap: 1rem; }
+@media (min-width: 768px) and (max-width: 991px) { .draggo-loop[data-cols="3"], .draggo-loop[data-cols="4"] { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 767px) { .draggo-loop { grid-template-columns: 1fr; } }
 .draggo-loop-card { display: block; padding: 1.25rem; border: 1px solid rgba(0,0,0,.12); border-radius: 8px; text-decoration: none; color: inherit; transition: box-shadow .15s, transform .15s; }
 .draggo-loop-card:hover { box-shadow: 0 8px 24px rgba(0,0,0,.1); transform: translateY(-2px); color: inherit; }
@@ -91,6 +151,11 @@
 .draggo-loop-card > h3:first-child { margin-top: 1.25rem; }
 .draggo-loop-card > .draggo-loop-more { display: inline-block; margin-bottom: 1.25rem; }
 .draggo-loop-title { margin: 1.25rem 0 .4rem; }
+.draggo-loop-card { display: flex; flex-direction: column; }
+.draggo-loop-img { display: block; }
+.draggo-loop-card > .draggo-loop-label { display: block; margin: 1.25rem 1.25rem 0; font-size: .75rem; font-weight: 600; letter-spacing: .15em; text-transform: uppercase; }
+.draggo-loop-card > .draggo-loop-label + .draggo-loop-title { margin-top: .5rem; }
+.draggo-loop-card > .draggo-loop-more { margin-top: auto; padding-top: .5rem; }
 .draggo-loop-teaser { margin: 0 0 .5rem; opacity: .8; }
 .draggo-loop-more { font-weight: 600; }
 
@@ -127,6 +192,10 @@
 /* Hamburger: button always visible, panel toggles open */
 .draggo-nav--hamburger { position: relative; }
 .draggo-nav--hamburger .draggo-nav-toggle { display: inline-block; }
+/* Header button copied into the mobile drawer (Style → "Show header button in mobile menu"). */
+.draggo-nav .draggo-nav-cta { list-style: none; margin-top: 1.25rem; border: 0 !important; }
+.draggo-nav .draggo-nav-cta > * { display: inline-flex !important; }
+.draggo-nav:not(.is-open) .draggo-nav-cta { display: none; }
 .draggo-nav--hamburger > .draggo-nav-list {
     display: none; flex-direction: column; gap: .15rem;
     position: absolute; top: 100%; left: 0; right: 0; z-index: 1000;
@@ -175,11 +244,12 @@
 .draggo-quote-author { margin: .6rem 0 0; font-size: .9rem; opacity: .75; }
 .draggo-quote-author::before { content: "— "; }
 
-.draggo-counter { display: flex; justify-content: var(--bld-justify, flex-start); align-items: baseline; gap: .05em; font-size: 2.75rem; font-weight: 700; line-height: 1.1; }
+.draggo-counter { display: flex; flex-wrap: wrap; justify-content: var(--bld-justify, flex-start); align-items: baseline; gap: .05em; font-size: 2.75rem; font-weight: 700; line-height: 1.1; }
+.draggo-counter-label { flex: 0 0 100%; font-size: .9rem; font-weight: 400; line-height: 1.3; opacity: .75; }
 
 .draggo-progress-label { display: flex; justify-content: space-between; margin-bottom: .35rem; font-size: .9rem; }
 .draggo-progress-track { background: rgba(0,0,0,.1); border-radius: 999px; overflow: hidden; height: 10px; }
-.draggo-progress-bar { width: 0; height: 100%; background: #0a66ff; border-radius: 999px; transition: width 1.2s ease; }
+.draggo-progress-bar { width: 0; height: 100%; background: var(--bld-color-accent); border-radius: 999px; transition: width 1.2s ease; }
 
 /* ── Tier 2 (Batch 2): Icon-List / CTA / Social / Flip-Box ── */
 .draggo-ilist { list-style: none; margin: 0; padding: 0; }
@@ -202,7 +272,7 @@
 .draggo-flip-inner { position: relative; width: 100%; height: var(--flip-h, 300px); transition: transform .6s; transform-style: preserve-3d; }
 .draggo-flip:hover .draggo-flip-inner, .draggo-flip:focus-within .draggo-flip-inner { transform: rotateY(180deg); }
 .draggo-flip-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; padding: 1.5rem; border-radius: 10px; backface-visibility: hidden; -webkit-backface-visibility: hidden; text-align: center; }
-.draggo-flip-front { background: #0a66ff; color: #fff; }
+.draggo-flip-front { background: var(--bld-color-accent); color: #fff; }
 .draggo-flip-back { background: #1b2330; color: #fff; transform: rotateY(180deg); }
 /* Outline button on the flip back — inherits the back face's text colour so it
    always matches the card (no forced blue). */
@@ -247,7 +317,7 @@
 .draggo-map { position: relative; }
 .draggo-map-frame { width: 100%; height: var(--map-h, 400px); border: 0; display: block; border-radius: 8px; }
 .draggo-map-consent { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; height: var(--map-h, 400px); background: rgba(0,0,0,.05); border: 1px dashed rgba(0,0,0,.2); border-radius: 8px; padding: 1.5rem; text-align: center; }
-.draggo-map-load { background: #0a66ff; color: #fff; border: 0; border-radius: 6px; padding: .6rem 1.4rem; cursor: pointer; font-weight: 600; }
+.draggo-map-load { background: var(--bld-color-accent); color: #fff; border: 0; border-radius: 6px; padding: .6rem 1.4rem; cursor: pointer; font-weight: 600; }
 
 .draggo-share { display: flex; justify-content: var(--bld-justify, flex-start); flex-wrap: wrap; gap: .6rem; }
 .draggo-share-link { display: inline-flex; align-items: center; justify-content: center; width: 2.6em; height: 2.6em; border-radius: 50%; background: rgba(0,0,0,.08); color: inherit; text-decoration: none; border: 0; cursor: pointer; transition: background .15s, transform .15s; }
@@ -266,7 +336,7 @@
 
 /* ── Tier 5 (Batch 2): Price-Table / Price-List / Steps / Search ── */
 .draggo-pricetable { border: 1px solid rgba(0,0,0,.12); border-radius: 10px; padding: 1.75rem; text-align: center; background: #fff; }
-.draggo-pricetable--featured { border-color: #0a66ff; box-shadow: 0 10px 30px rgba(10,102,255,.15); transform: translateY(-4px); }
+.draggo-pricetable--featured { border-color: var(--bld-color-accent); box-shadow: 0 10px 30px color-mix(in srgb, var(--bld-color-accent) 15%, transparent); transform: translateY(-4px); }
 .draggo-prt-title { margin: 0 0 .75rem; }
 .draggo-prt-price { display: flex; align-items: baseline; justify-content: center; gap: .25rem; margin-bottom: 1.25rem; }
 .draggo-prt-amount { font-size: 2.5rem; font-weight: 800; line-height: 1; }
@@ -274,6 +344,15 @@
 .draggo-prt-features { list-style: none; margin: 0 0 1.5rem; padding: 0; }
 .draggo-prt-feature { padding: .5rem 0; border-bottom: 1px solid rgba(0,0,0,.07); }
 .draggo-prt-btn { width: 100%; box-sizing: border-box; text-align: center; }
+/* Card extras: image on top (bleeds to the card edges), subtitle, description, list heading. */
+.draggo-pricetable--media { overflow: hidden; display: flex; flex-direction: column; height: 100%; box-sizing: border-box; }
+.draggo-prt-media { margin: -1.75rem -1.75rem 1.25rem; }
+.draggo-prt-media img { display: block; width: 100%; height: 200px; object-fit: cover; }
+.draggo-prt-subtitle { margin: -.4rem 0 .75rem; opacity: .8; }
+.draggo-prt-desc { margin-bottom: 1rem; }
+.draggo-prt-desc > :first-child { margin-top: 0; } .draggo-prt-desc > :last-child { margin-bottom: 0; }
+.draggo-prt-listtitle { margin: 0 0 .5rem; font-weight: 600; }
+.draggo-pricetable--media .draggo-prt-btn { margin-top: auto; }
 
 .draggo-pricelist { list-style: none; margin: 0; padding: 0; }
 .draggo-prl-row { display: flex; align-items: baseline; gap: .5rem; padding: .45rem 0; }
@@ -284,16 +363,16 @@
 .draggo-steps { list-style: none; margin: 0; padding: 0; }
 .draggo-step { display: flex; gap: 1rem; padding-bottom: 1.25rem; position: relative; }
 .draggo-step:not(:last-child)::before { content: ""; position: absolute; left: 1rem; top: 2.25rem; bottom: 0; width: 2px; background: rgba(0,0,0,.12); }
-.draggo-step-num { flex: 0 0 auto; width: 2rem; height: 2rem; border-radius: 50%; background: #0a66ff; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; position: relative; z-index: 1; }
+.draggo-step-num { flex: 0 0 auto; width: 2rem; height: 2rem; border-radius: 50%; background: var(--bld-color-accent); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; position: relative; z-index: 1; }
 .draggo-step-title { margin: .2rem 0 .25rem; }
 .draggo-step-text { margin: 0; }
 
 .draggo-search { display: flex; justify-content: var(--bld-justify, flex-start); gap: .5rem; max-width: 100%; }
 .draggo-search-input { flex: 1; padding: .6rem .9rem; border: 1px solid rgba(0,0,0,.2); border-radius: 6px; font: inherit; }
-.draggo-search-btn { background: #0a66ff; color: #fff; border: 0; border-radius: 6px; padding: .6rem 1.2rem; cursor: pointer; font-weight: 600; }
+.draggo-search-btn { background: var(--bld-color-accent); color: #fff; border: 0; border-radius: 6px; padding: .6rem 1.2rem; cursor: pointer; font-weight: 600; }
 
 /* ── Tier 5 (Batch 3): Animated headline / Hotspot / Code ── */
-.draggo-anim-words { color: #0a66ff; }
+.draggo-anim-words { color: var(--bld-color-accent); }
 .draggo-anim-words.is-anim { display: inline-block; }
 .draggo-anim[data-effect="type"] .draggo-anim-words::after { content: "|"; opacity: .6; animation: draggo-caret 1s steps(1) infinite; }
 @keyframes draggo-caret { 50% { opacity: 0; } }
@@ -301,8 +380,8 @@
 .draggo-hotspot { position: relative; display: inline-block; max-width: 100%; }
 .draggo-hs-img { display: block; max-width: 100%; height: auto; }
 .draggo-hs-point { position: absolute; transform: translate(-50%, -50%); border: 0; background: none; padding: 0; cursor: pointer; }
-.draggo-hs-dot { display: flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: #0a66ff; color: #fff; font-size: .8rem; font-weight: 700; box-shadow: 0 0 0 rgba(10,102,255,.5); animation: draggo-pulse 2s infinite; }
-@keyframes draggo-pulse { 0% { box-shadow: 0 0 0 0 rgba(10,102,255,.5); } 70% { box-shadow: 0 0 0 12px rgba(10,102,255,0); } 100% { box-shadow: 0 0 0 0 rgba(10,102,255,0); } }
+.draggo-hs-dot { display: flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--bld-color-accent); color: #fff; font-size: .8rem; font-weight: 700; box-shadow: 0 0 0 color-mix(in srgb, var(--bld-color-accent) 50%, transparent); animation: draggo-pulse 2s infinite; }
+@keyframes draggo-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--bld-color-accent) 50%, transparent); } 70% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--bld-color-accent) 0%, transparent); } 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--bld-color-accent) 0%, transparent); } }
 .draggo-hs-tip { position: absolute; bottom: 130%; left: 50%; transform: translateX(-50%); background: #1b2330; color: #fff; padding: .4rem .7rem; border-radius: 6px; font-size: .85rem; white-space: nowrap; max-width: 240px; opacity: 0; pointer-events: none; transition: opacity .15s; }
 .draggo-hs-point:hover .draggo-hs-tip, .draggo-hs-point:focus .draggo-hs-tip { opacity: 1; }
 
@@ -324,7 +403,7 @@
 .draggo-vp-list { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
 .draggo-vp-item { display: flex; align-items: center; gap: .6rem; width: 100%; text-align: left; background: rgba(0,0,0,.04); border: 0; border-radius: 6px; padding: .6rem .8rem; cursor: pointer; color: inherit; }
 .draggo-vp-item:hover { background: rgba(0,0,0,.09); }
-.draggo-vp-item.is-active { background: #0a66ff; color: #fff; }
+.draggo-vp-item.is-active { background: var(--bld-color-accent); color: #fff; }
 .draggo-vp-ico { flex: 0 0 auto; opacity: .8; }
 .draggo-vp-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -397,7 +476,7 @@
 .draggo-form .widget label .mandatory { color: #e5484d; margin-left: .15rem; }
 .draggo-form input[type=text], .draggo-form input[type=email], .draggo-form input[type=tel],
 .draggo-form input[type=url], .draggo-form input[type=number], .draggo-form input[type=password],
-.draggo-form input[type=date], .draggo-form input[type=file], .draggo-form textarea, .draggo-form select {
+.draggo-form input[type=date], .draggo-form input[type=time], .draggo-form input[type=file], .draggo-form textarea, .draggo-form select {
     width: 100%; box-sizing: border-box; padding: .65rem .8rem; font: inherit;
     border: 1px solid rgba(127,127,127,.4); border-radius: var(--df-radius); background: #fff; color: inherit;
     transition: border-color .15s ease, box-shadow .15s ease;
@@ -416,6 +495,19 @@
     color: #fff; background: #5e33f3; border: 0; border-radius: var(--df-radius);
     transition: transform .12s ease, filter .15s ease;
 }
+/* The widget is a flex column: keep the submit button its natural width
+   (the "full width" Style option sets width:100% explicitly). */
+.draggo-form .widget-submit { align-items: flex-start; }
+/* Text logo (Logo element, "Text" mode). */
+.draggo-logo--text .draggo-logo-link { display: inline-flex; align-items: center; gap: .65em; color: inherit; text-decoration: none; white-space: nowrap; }
+.draggo-logo-words { display: inline-flex; align-items: baseline; gap: .55em; }
+.draggo-logo--stack .draggo-logo-words { flex-direction: column; align-items: flex-start; gap: .1em; }
+.draggo-logo-mark { flex: 0 0 auto; display: block; }
+/* Heading accent words (*word*). */
+.draggo-accent { font-style: normal; }
+.draggo-logo-name { font-size: 1.6rem; line-height: 1; }
+.draggo-logo-accent { font-style: normal; }
+.draggo-logo-tag { font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; opacity: .75; }
 .draggo-form button[type=submit]:hover, .draggo-form input[type=submit]:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .draggo-form .confirmation, .draggo-form .form-confirmation { padding: 1rem 1.2rem; border-radius: var(--df-radius); background: rgba(46,160,67,.12); border: 1px solid rgba(46,160,67,.4); color: #1a7f37; }
 .draggo-form--empty .draggo-form-hint { padding: 1rem; border: 1px dashed rgba(127,127,127,.5); border-radius: var(--df-radius); color: rgba(127,127,127,.9); font-size: .9rem; text-align: center; }
@@ -480,3 +572,17 @@
   :root:not([data-draggo-theme]) .draggo-tt--switch .draggo-tt-moon { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .draggo-themetoggle, .draggo-tt-knob { transition: none; } }
+
+/* Flex wrapper (e.g. header layouts: menu + button side by side): the button
+   keeps its natural width and one-line label; the menu yields space instead. */
+.draggo-wrapper > .draggo-btn { flex: 0 0 auto; white-space: nowrap; }
+.draggo-wrapper > .draggo-nav { min-width: 0; }
+@media (max-width: 575px) {
+  /* Very narrow phones: let the button label wrap rather than overflow. */
+  .draggo-wrapper > .draggo-btn { flex-shrink: 1; white-space: normal; text-align: center; }
+}
+
+/* Icon/image box text: no theme paragraph margin above the first / below the
+   last paragraph (spacing comes from the title margin + Style settings). */
+.draggo-box-text > :first-child { margin-top: 0; }
+.draggo-box-text > :last-child { margin-bottom: 0; }

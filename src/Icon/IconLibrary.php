@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Vtinnovations\Draggo\Icon;
 
+use Vtinnovations\Draggo\I18n\Lang;
+
 /**
  * Dependency-free inline-SVG icon library (Tier 1 "Icon"). A curated, currentColor
  * stroke set (24×24, Feather-style) so icons inherit text colour + font-size
@@ -109,7 +111,11 @@ final class IconLibrary
     {
         $out = [];
         foreach (self::icons() as $key => $def) {
-            $out[] = ['key' => $key, 'label' => $def['label'], 'svg' => self::render($key)];
+            // German labels are the source; brand/neutral names have no entry
+            // in the language file and keep their label as is.
+            $langKey = 'icon_' . str_replace('-', '_', $key);
+            $label = Lang::t($langKey);
+            $out[] = ['key' => $key, 'label' => $label !== $langKey ? $label : $def['label'], 'svg' => self::render($key)];
         }
 
         return $out;

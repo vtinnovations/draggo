@@ -25,6 +25,7 @@ use Vtinnovations\Draggo\Exception\AccessDeniedException;
 use Vtinnovations\Draggo\Exception\InvalidInputException;
 use Vtinnovations\Draggo\Image\ImageService;
 use Vtinnovations\Draggo\Security\RequestGuard;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Backend-authenticated API for the AI element generator. Lives under /contao
@@ -59,7 +60,7 @@ final class AgentApiController
             $payload = $this->json($request);
             $brief = trim((string) ($payload['brief'] ?? ''));
             if ($brief === '') {
-                throw new InvalidInputException('Kein Brief angegeben.');
+                throw new InvalidInputException(Lang::t('err_no_brief'));
             }
             $lang = (($payload['lang'] ?? '') === 'en') ? 'en' : 'de';
 
@@ -85,7 +86,7 @@ final class AgentApiController
             $payload = $this->json($request);
             $content = trim((string) ($payload['content'] ?? ''));
             if ($content === '') {
-                throw new InvalidInputException('Keine Inhalte angegeben.');
+                throw new InvalidInputException(Lang::t('err_no_content'));
             }
             $lang = (($payload['lang'] ?? '') === 'en') ? 'en' : 'de';
 
@@ -178,7 +179,7 @@ final class AgentApiController
                 }
             }
             if ($history === []) {
-                throw new InvalidInputException('Keine Nachricht.');
+                throw new InvalidInputException(Lang::t('err_no_message'));
             }
 
             // Optional edit mode: revise an existing block type instead of

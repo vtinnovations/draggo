@@ -44,17 +44,34 @@ class LogoController extends AbstractDraggoElementController
         $this->framework->initialize();
         /** @var FilesModel $files */
         $files = $this->framework->getAdapter(FilesModel::class);
+        $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        [$idAttr, $cls] = $this->draggoScope($model);
+        $href = $this->resolveHref($model);
+
+        // Text logo: name (*x* = accent colour) + optional tagline.
+        $text = trim((string) ($model->draggo_logo_text ?? ''));
+        if (($model->draggo_logo_mode ?? '') === 'text' && $text !== '') {
+            $name = preg_replace('/\*([^*]+)\*/', '<em class="draggo-logo-accent">$1</em>', $e($text)) ?? $e($text);
+            $tag = trim((string) ($model->draggo_logo_tagline ?? ''));
+            $below = ($model->draggo_logo_tagpos ?? '') === 'below';
+            $inner = '<span class="draggo-logo-words"><span class="draggo-logo-name">' . $name . '</span>'
+                . ($tag !== '' ? '<span class="draggo-logo-tag">' . $e($tag) . '</span>' : '') . '</span>';
+            // Optional emblem beside the text (the logo image, if one is chosen).
+            $mark = (!empty($model->draggo_logo_mark) && !empty($model->draggo_logo_src)) ? $files->findByUuid($model->draggo_logo_src) : null;
+            if ($mark !== null) {
+                $inner = '<img src="/' . $e((string) $mark->path) . '" alt="" class="draggo-logo-img draggo-logo-mark">' . $inner;
+            }
+            $inner = $href !== '' ? '<a href="' . $e($href) . '" class="draggo-logo-link">' . $inner . '</a>' : '<span class="draggo-logo-link">' . $inner . '</span>';
+
+            return new Response('<span class="' . trim('draggo-logo draggo-logo--text' . ($below ? ' draggo-logo--stack' : '') . ' ' . $cls) . '"' . $idAttr . '>' . $inner . '</span>');
+        }
+
         $file = !empty($model->draggo_logo_src) ? $files->findByUuid($model->draggo_logo_src) : null;
         if ($file === null) {
             return new Response('');
         }
-        $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $alt = $e(trim((string) ($model->draggo_logo_alt ?? '')));
-
-        $href = $this->resolveHref($model);
         $img = '<img src="/' . $e((string) $file->path) . '" alt="' . $alt . '" class="draggo-logo-img">';
-
-        [$idAttr, $cls] = $this->draggoScope($model);
         $inner = $href !== '' ? '<a href="' . $e($href) . '">' . $img . '</a>' : $img;
 
         return new Response('<span class="' . trim('draggo-logo ' . $cls) . '"' . $idAttr . '>' . $inner . '</span>');

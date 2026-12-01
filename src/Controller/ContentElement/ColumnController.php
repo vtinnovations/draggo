@@ -44,14 +44,14 @@ class ColumnController extends AbstractDraggoElementController
         // Per-viewport overrides (see RowStartController): unique hook class +
         // !important responsive rules so they beat the inline base.
         $colHook = 'draggo-rc' . (int) $model->id;
-        $resp = $this->layoutCompiler->responsiveBlock('.' . $colHook, $layout, fn (array $m): string => $this->layoutCompiler->flex($m))
+        $resp = $this->layoutCompiler->responsiveBlock('.' . $colHook, $layout, fn (array $m): string => $this->layoutCompiler->colGutterMargin($m) . $this->layoutCompiler->flex($m))
             . $this->layoutCompiler->customCssScoped('.' . $colHook, $layout['customCss'] ?? '')
             . $this->layoutCompiler->visibilityCss('.' . $colHook, $layout);
         $style = $resp !== '' ? '<style>' . $resp . '</style>' : '';
 
         // Raw markup, no template (see RowStartController).
         return new Response($style . $this->gridStack->nextColumn(
-            $this->layoutCompiler->compile($layout) . $this->layoutCompiler->flex($layout) . $this->layoutCompiler->bgHostStyle($layout),
+            $this->layoutCompiler->compile($layout) . $this->layoutCompiler->colGutterMargin($layout) . $this->layoutCompiler->flex($layout) . $this->layoutCompiler->bgHostStyle($layout),
             $this->layoutCompiler->attrs($layout),
             $this->layoutCompiler->bgLayersHtml($layout),
             $colHook,

@@ -15,11 +15,21 @@
 
 .container,
 .container-fluid {
+    box-sizing: border-box; /* as Bootstrap (reboot sets it globally); without it width:100% + padding overflows → sideways scroll */
     width: 100%;
     margin-right: auto;
     margin-left: auto;
     padding-right: var(--bs-gutter-x, .75rem);
     padding-left: var(--bs-gutter-x, .75rem);
+}
+
+/* A row nested inside a column lines up with the column content: it would
+   otherwise inherit the outer row's gutter as a second container padding.
+   Same weight as above but later, so a padding set on the row still wins. */
+:where([class*="col-"]) > .container,
+:where([class*="col-"]) > .container-fluid {
+    padding-right: 0;
+    padding-left: 0;
 }
 
 @media (min-width: 576px)  { .container { max-width: 540px; } }

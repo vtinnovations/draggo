@@ -243,7 +243,17 @@ final class RegistryClient
                 return ['status' => self::NO_DOMAIN, 'version' => 0];
             }
 
-            // Rollback prevention: never let an older package replace newer state.
+            // Rollback prevention: never let an older package replace newer
+            // state, and never one older than the highest version this
+            // installation has ever accepted — the watermark outlives the
+            // record, so it still refuses a stale package after the stored one
+            // has been removed.
+            $floor = $this->store->floor($accepted['key']);
+
+            if ($accepted['version'] < $floor) {
+                return ['status' => self::STALE, 'version' => $floor];
+            }
+
             $stored = $this->store->read();
 
             if (null !== $stored) {
@@ -271,6 +281,7 @@ final class RegistryClient
                 return ['status' => self::REJECTED, 'version' => 0];
             }
 
+            $this->store->raise($accepted['key'], $accepted['version']);
             $this->resolver->forget();
 
             return ['status' => self::OK, 'version' => $accepted['version']];

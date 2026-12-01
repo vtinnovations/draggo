@@ -17,6 +17,7 @@ use Contao\CoreBundle\Csrf\ContaoCsrfTokenManager;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Vtinnovations\Draggo\Agent\UsageSignal;
+use Vtinnovations\Draggo\I18n\Lang;
 use Vtinnovations\Draggo\Settings\EditionProfile;
 use Vtinnovations\Draggo\Settings\EditionResolver;
 use Vtinnovations\Draggo\Settings\HostInventory;
@@ -72,7 +73,7 @@ final class EditionCallbacks
         $html .= $this->status($profile);
 
         if (!$admin) {
-            $html .= '<p class="tl_info">' . self::e('Nur Administratoren können die Lizenz verwalten.') . '</p></div></div>';
+            $html .= '<p class="tl_info">' . self::e(Lang::t('licence_admin_only')) . '</p></div></div>';
 
             return $html;
         }
@@ -92,22 +93,24 @@ final class EditionCallbacks
     private function status(EditionProfile $profile): string
     {
         if ($profile->active) {
-            $html = $this->statusLine('var(--green)', 'Pro-Lizenz aktiv. Alle Funktionen freigeschaltet.');
+            $html = $this->statusLine('var(--green)', Lang::t('licence_active'));
             $html .= $this->detailLine($profile);
 
             return $html;
         }
 
         $reason = match ($profile->reason) {
-            EditionProfile::REASON_NONE => 'Nicht lizenziert. Draggo ist gesperrt, Contao arbeitet unverändert weiter.',
-            EditionProfile::REASON_EXPIRED => 'Lizenz abgelaufen. Bitte verlängern und anschließend „Lizenz aktualisieren" wählen.',
-            EditionProfile::REASON_DOMAIN => 'Die Lizenz gilt nicht für eine der hier eingerichteten Domains.',
-            EditionProfile::REASON_PACKAGE => 'Das hinterlegte Paket berechtigt nicht zur Nutzung von Draggo.',
-            EditionProfile::REASON_PENDING => 'Die Lizenz ist noch nicht gültig.',
-            EditionProfile::REASON_REFRESH => 'Die gespeicherte Lizenz muss einmalig aktualisiert werden.',
-            EditionProfile::REASON_CRYPTO => 'Die Signaturprüfung ist auf diesem Server nicht verfügbar (PHP-Sodium fehlt).',
-            EditionProfile::REASON_MALFORMED => 'Die gespeicherte Lizenz gehört nicht zu diesem Produkt.',
-            default => 'Die gespeicherte Lizenz konnte nicht verifiziert werden.',
+            EditionProfile::REASON_NONE => Lang::t('licence_reason_none'),
+            EditionProfile::REASON_EXPIRED => Lang::t('licence_reason_expired'),
+            EditionProfile::REASON_DOMAIN => Lang::t('licence_reason_domain'),
+            EditionProfile::REASON_PACKAGE => Lang::t('licence_reason_package'),
+            EditionProfile::REASON_PENDING => Lang::t('licence_reason_pending'),
+            EditionProfile::REASON_REVOKED => Lang::t('licence_reason_revoked'),
+            EditionProfile::REASON_ROLLBACK => Lang::t('licence_reason_rollback'),
+            EditionProfile::REASON_REFRESH => Lang::t('licence_reason_refresh'),
+            EditionProfile::REASON_CRYPTO => Lang::t('licence_reason_crypto'),
+            EditionProfile::REASON_MALFORMED => Lang::t('licence_reason_malformed'),
+            default => Lang::t('licence_reason_unverified'),
         };
 
         $configured = $this->hosts->configured();
@@ -116,7 +119,7 @@ final class EditionCallbacks
         $html = $this->statusLine('var(--red)', $reason);
         $html .= sprintf(
             '<div class="tl_gray" style="font-size:12px">%s: %s</div>',
-            self::e('Domains dieser Installation'),
+            self::e(Lang::t('licence_domains')),
             self::e($domains),
         );
 
@@ -138,17 +141,24 @@ final class EditionCallbacks
      * until when, last checked when. The bound domain, the signed domain set
      * and the allowance were dropped — record internals nobody acts on here.
      *
+     * The package is one of exactly three translated words
+     * ({@see EditionProfile::packageLabel()}), rendered as written — never
+     * upper-cased, which shouted in German and mangles non-ASCII. It used to
+     * be the raw wire string, which told a customer on a five-day demo that
+     * they held a Pro licence. The term belongs to "valid until", which
+     * already states it, so nothing is lost by leaving it out here.
+     *
      * The licence appears only as {@see EditionProfile::maskedKey()}; the full
      * key() is never something this render path may echo.
      */
     private function detailLine(EditionProfile $profile): string
     {
         $line = sprintf(
-            'Schlüssel: %s · Paket: %s · Gültig ab: %s · Gültig bis: %s · Zuletzt geprüft: %s',
+            Lang::t('licence_detail'),
             $profile->maskedKey(),
-            strtoupper($profile->package),
+            $profile->packageLabel(),
             $this->moment($profile->startsAt),
-            $profile->lifetime ? 'unbegrenzt' : $this->moment($profile->expiresAt),
+            $profile->lifetime ? Lang::t('licence_unlimited') : $this->moment($profile->expiresAt),
             $this->moment($profile->verifiedAt),
         );
 
@@ -157,7 +167,7 @@ final class EditionCallbacks
 
     private function moment(?int $timestamp): string
     {
-        return null !== $timestamp && $timestamp > 0 ? date('d.m.Y H:i', $timestamp) : '—';
+        return null !== $timestamp && $timestamp > 0 ? date(Lang::t('licence_date_format'), $timestamp) : '—';
     }
 
     /**
@@ -169,21 +179,21 @@ final class EditionCallbacks
         $stored = '' !== $profile->key();
 
         $html = '<label style="display:block;margin:12px 0 4px" for="draggo_licence_key"><strong>'
-            . self::e('Lizenzschlüssel') . '</strong></label>';
+            . self::e(Lang::t('licence_key_label')) . '</strong></label>';
         $html .= '<input type="text" name="draggo_licence_key" id="draggo_licence_key" '
             . 'autocomplete="off" spellcheck="false" maxlength="190" value="" '
             . 'style="width:100%;padding:6px;box-sizing:border-box" placeholder="'
             . self::e('XXXXX-XXXXX-XXXXX-XXXXX') . '">';
 
         $html .= '<div class="draggo-licence-actions" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">';
-        $html .= $this->button('draggo_licence_activate', 'Prüfen und aktivieren');
+        $html .= $this->button('draggo_licence_activate', Lang::t('licence_btn_activate'));
 
         if ($stored) {
-            $html .= ' ' . $this->button('draggo_licence_refresh', 'Lizenz aktualisieren');
+            $html .= ' ' . $this->button('draggo_licence_refresh', Lang::t('licence_btn_refresh'));
             $html .= ' ' . $this->button(
                 'draggo_licence_remove',
-                'Lizenz entfernen',
-                'Lizenz wirklich entfernen? Draggo wird dadurch gesperrt.',
+                Lang::t('licence_btn_remove'),
+                Lang::t('licence_remove_confirm'),
             );
         }
 

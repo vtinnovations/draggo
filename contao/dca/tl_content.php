@@ -94,7 +94,7 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_container'] = [
 
 $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_grid_custom'] = [
     'inputType' => 'text',
-    'eval'      => ['tl_class' => 'w50', 'maxlength' => 255, 'placeholder' => 'z. B. 6,6 oder 4,4,4'],
+    'eval'      => ['tl_class' => 'w50', 'maxlength' => 255, 'placeholder' => $GLOBALS['TL_LANG']['tl_content']['draggo_grid_custom_placeholder'] ?? 'z. B. 6,6 oder 4,4,4'],
     'sql'       => "varchar(255) NOT NULL default ''",
 ];
 
@@ -316,7 +316,7 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_car_speed'] = [
 
 // ── Loop grid (data-driven: child pages) ────────────────────────────
 $GLOBALS['TL_DCA']['tl_content']['palettes']['draggo_loop'] =
-    '{type_legend},type;{draggo_loop_legend},draggo_loop_source,draggo_loop_parent,draggo_loop_archive,draggo_loop_calendar,draggo_loop_category,draggo_loop_featured,draggo_loop_order,draggo_loop_cols,draggo_loop_limit,draggo_loop_teaser,draggo_loop_more;{expert_legend:hide},cssID';
+    '{type_legend},type;{draggo_loop_legend},draggo_loop_source,draggo_loop_parent,draggo_loop_archive,draggo_loop_calendar,draggo_loop_category,draggo_loop_featured,draggo_loop_order,draggo_loop_cols,draggo_loop_limit,draggo_loop_teaser,draggo_loop_more,draggo_loop_moretext;{expert_legend:hide},cssID';
 
 $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_loop_source'] = [
     'inputType' => 'select', 'options' => ['pages', 'news', 'events'],
@@ -360,6 +360,9 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_loop_teaser'] = [
 $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_loop_more'] = [
     'inputType' => 'checkbox', 'eval' => ['tl_class' => 'w50'], 'sql' => "char(1) NOT NULL default ''",
 ];
+$GLOBALS['TL_DCA']['tl_content']['fields']['draggo_loop_moretext'] = [
+    'inputType' => 'text', 'eval' => ['maxlength' => 64, 'tl_class' => 'w50'], 'sql' => "varchar(64) NOT NULL default ''",
+];
 
 // ── Tier 2: Alert / Blockquote / Counter / Progress ─────────────────
 $GLOBALS['TL_DCA']['tl_content']['palettes']['draggo_alert'] =
@@ -367,7 +370,7 @@ $GLOBALS['TL_DCA']['tl_content']['palettes']['draggo_alert'] =
 $GLOBALS['TL_DCA']['tl_content']['palettes']['draggo_quote'] =
     '{type_legend},type;{draggo_quote_legend},draggo_quote_text,draggo_quote_author;{expert_legend:hide},cssID';
 $GLOBALS['TL_DCA']['tl_content']['palettes']['draggo_counter'] =
-    '{type_legend},type;{draggo_counter_legend},draggo_counter_start,draggo_counter_end,draggo_counter_prefix,draggo_counter_suffix,draggo_counter_duration;{expert_legend:hide},cssID';
+    '{type_legend},type;{draggo_counter_legend},draggo_counter_start,draggo_counter_end,draggo_counter_prefix,draggo_counter_suffix,draggo_counter_label,draggo_counter_duration;{expert_legend:hide},cssID';
 $GLOBALS['TL_DCA']['tl_content']['palettes']['draggo_progress'] =
     '{type_legend},type;{draggo_progress_legend},draggo_progress_label,draggo_progress_value,draggo_progress_show;{expert_legend:hide},cssID';
 
@@ -391,16 +394,19 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_quote_author'] = [
     'inputType' => 'text', 'eval' => ['maxlength' => 255, 'tl_class' => 'w50'], 'sql' => "varchar(255) NOT NULL default ''",
 ];
 $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_counter_start'] = [
-    'inputType' => 'text', 'eval' => ['rgxp' => 'natural', 'tl_class' => 'w50'], 'sql' => "int(10) NOT NULL default 0",
+    'inputType' => 'text', 'eval' => ['rgxp' => 'digit', 'maxlength' => 20, 'tl_class' => 'w50'], 'sql' => "varchar(20) NOT NULL default '0'",
 ];
 $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_counter_end'] = [
-    'inputType' => 'text', 'eval' => ['rgxp' => 'natural', 'tl_class' => 'w50'], 'sql' => "int(10) NOT NULL default 0",
+    'inputType' => 'text', 'eval' => ['rgxp' => 'digit', 'maxlength' => 20, 'tl_class' => 'w50'], 'sql' => "varchar(20) NOT NULL default '0'",
 ];
 $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_counter_prefix'] = [
     'inputType' => 'text', 'eval' => ['maxlength' => 32, 'tl_class' => 'w50'], 'sql' => "varchar(32) NOT NULL default ''",
 ];
 $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_counter_suffix'] = [
     'inputType' => 'text', 'eval' => ['maxlength' => 32, 'tl_class' => 'w50'], 'sql' => "varchar(32) NOT NULL default ''",
+];
+$GLOBALS['TL_DCA']['tl_content']['fields']['draggo_counter_label'] = [
+    'inputType' => 'text', 'eval' => ['maxlength' => 255, 'tl_class' => 'w50'], 'sql' => "varchar(255) NOT NULL default ''",
 ];
 $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_counter_duration'] = [
     'inputType' => 'text', 'eval' => ['rgxp' => 'natural', 'tl_class' => 'w50'], 'sql' => "int(10) unsigned NOT NULL default 2000",
@@ -476,7 +482,7 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_flip_height'] = [
 
 // ── Tier 4 (Theme-Builder Batch 1): Logo / PageTitle / Breadcrumb / Sitemap ──
 $GLOBALS['TL_DCA']['tl_content']['palettes']['draggo_logo'] =
-    '{type_legend},type;{draggo_logo_legend},draggo_logo_src,draggo_logo_alt,draggo_logo_link,draggo_logo_url;{expert_legend:hide},cssID';
+    '{type_legend},type;{draggo_logo_legend},draggo_logo_mode,draggo_logo_src,draggo_logo_alt,draggo_logo_mark,draggo_logo_text,draggo_logo_tagline,draggo_logo_tagpos,draggo_logo_link,draggo_logo_url;{expert_legend:hide},cssID';
 $GLOBALS['TL_DCA']['tl_content']['palettes']['draggo_pagetitle'] =
     '{type_legend},type;{draggo_pt_legend},draggo_pt_tag,draggo_pt_source;{expert_legend:hide},cssID';
 $GLOBALS['TL_DCA']['tl_content']['palettes']['draggo_breadcrumb'] =
@@ -488,6 +494,23 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_logo_src'] = [
     'inputType' => 'fileTree',
     'eval' => ['filesOnly' => true, 'fieldType' => 'radio', 'extensions' => '%contao.image.valid_extensions%', 'tl_class' => 'clr'],
     'sql' => 'binary(16) NULL',
+];
+$GLOBALS['TL_DCA']['tl_content']['fields']['draggo_logo_mode'] = [
+    'inputType' => 'select', 'options' => ['image', 'text'],
+    'eval' => ['tl_class' => 'w50'], 'sql' => "varchar(8) NOT NULL default 'image'",
+];
+$GLOBALS['TL_DCA']['tl_content']['fields']['draggo_logo_mark'] = [
+    'inputType' => 'checkbox', 'eval' => ['tl_class' => 'w50 m12'], 'sql' => "char(1) NOT NULL default ''",
+];
+$GLOBALS['TL_DCA']['tl_content']['fields']['draggo_logo_text'] = [
+    'inputType' => 'text', 'eval' => ['maxlength' => 120, 'tl_class' => 'w50'], 'sql' => "varchar(120) NOT NULL default ''",
+];
+$GLOBALS['TL_DCA']['tl_content']['fields']['draggo_logo_tagline'] = [
+    'inputType' => 'text', 'eval' => ['maxlength' => 120, 'tl_class' => 'w50'], 'sql' => "varchar(120) NOT NULL default ''",
+];
+$GLOBALS['TL_DCA']['tl_content']['fields']['draggo_logo_tagpos'] = [
+    'inputType' => 'select', 'options' => ['right', 'below'],
+    'eval' => ['tl_class' => 'w50'], 'sql' => "varchar(8) NOT NULL default 'right'",
 ];
 $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_logo_alt'] = [
     'inputType' => 'text', 'eval' => ['maxlength' => 255, 'tl_class' => 'w50'], 'sql' => "varchar(255) NOT NULL default ''",
@@ -527,7 +550,7 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_rf_source'] = [
     'eval' => ['tl_class' => 'w50'], 'sql' => "varchar(8) NOT NULL default 'auto'",
 ];
 $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_rf_field'] = [
-    'inputType' => 'select', 'options' => ['title', 'teaser', 'image', 'date', 'author'],
+    'inputType' => 'select', 'options' => ['title', 'subheadline', 'teaser', 'image', 'date', 'author', 'content'],
     'eval' => ['tl_class' => 'w50'], 'sql' => "varchar(16) NOT NULL default 'title'",
 ];
 $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_rf_tag'] = [
@@ -595,11 +618,11 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_toc_levels'] = [
 
 // ── Tier 5 (Batch 2): Price-Table / Price-List / Steps / Search ─────
 $GLOBALS['TL_DCA']['tl_content']['palettes']['draggo_pricetable'] =
-    '{type_legend},type;{draggo_prt_legend},draggo_prt_title,draggo_prt_price,draggo_prt_period,draggo_prt_features,draggo_prt_btn,draggo_prt_url,draggo_prt_featured;{expert_legend:hide},cssID';
+    '{type_legend},type;{draggo_prt_legend},draggo_prt_image,draggo_prt_title,draggo_prt_subtitle,draggo_prt_price,draggo_prt_period,draggo_prt_desc,draggo_prt_listtitle,draggo_prt_features,draggo_prt_btn,draggo_prt_url,draggo_prt_featured;{expert_legend:hide},cssID';
 $GLOBALS['TL_DCA']['tl_content']['palettes']['draggo_pricelist'] =
     '{type_legend},type;{draggo_prl_legend},draggo_prl_items;{expert_legend:hide},cssID';
 $GLOBALS['TL_DCA']['tl_content']['palettes']['draggo_steps'] =
-    '{type_legend},type;{draggo_stp_legend},draggo_stp_items;{expert_legend:hide},cssID';
+    '{type_legend},type;{draggo_stp_legend},draggo_stp_items,draggo_stp_start;{expert_legend:hide},cssID';
 $GLOBALS['TL_DCA']['tl_content']['palettes']['draggo_search'] =
     '{type_legend},type;{draggo_se_legend},draggo_se_page,draggo_se_ph,draggo_se_btn;{expert_legend:hide},cssID';
 
@@ -611,6 +634,20 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_prt_price'] = [
 ];
 $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_prt_period'] = [
     'inputType' => 'text', 'eval' => ['maxlength' => 32, 'tl_class' => 'w50'], 'sql' => "varchar(32) NOT NULL default ''",
+];
+$GLOBALS['TL_DCA']['tl_content']['fields']['draggo_prt_image'] = [
+    'inputType' => 'fileTree',
+    'eval' => ['filesOnly' => true, 'fieldType' => 'radio', 'extensions' => '%contao.image.valid_extensions%', 'tl_class' => 'clr'],
+    'sql' => 'binary(16) NULL',
+];
+$GLOBALS['TL_DCA']['tl_content']['fields']['draggo_prt_subtitle'] = [
+    'inputType' => 'text', 'eval' => ['maxlength' => 255, 'tl_class' => 'w50'], 'sql' => "varchar(255) NOT NULL default ''",
+];
+$GLOBALS['TL_DCA']['tl_content']['fields']['draggo_prt_desc'] = [
+    'inputType' => 'textarea', 'eval' => ['rte' => 'tinyMCE', 'tl_class' => 'clr'], 'sql' => 'text NULL',
+];
+$GLOBALS['TL_DCA']['tl_content']['fields']['draggo_prt_listtitle'] = [
+    'inputType' => 'text', 'eval' => ['maxlength' => 255, 'tl_class' => 'w50'], 'sql' => "varchar(255) NOT NULL default ''",
 ];
 $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_prt_features'] = [
     'inputType' => 'listWizard', 'eval' => ['tl_class' => 'clr'], 'sql' => 'blob NULL',
@@ -626,6 +663,10 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_prt_featured'] = [
 ];
 $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_prl_items'] = [
     'inputType' => 'keyValueWizard', 'eval' => ['tl_class' => 'clr'], 'sql' => 'blob NULL',
+];
+// First step number (continue a list that was split by other content).
+$GLOBALS['TL_DCA']['tl_content']['fields']['draggo_stp_start'] = [
+    'inputType' => 'text', 'eval' => ['rgxp' => 'natural', 'tl_class' => 'w50'], 'sql' => "smallint(5) unsigned NOT NULL default 1",
 ];
 $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_stp_items'] = [
     'inputType' => 'keyValueWizard', 'eval' => ['tl_class' => 'clr'], 'sql' => 'blob NULL',
@@ -739,9 +780,9 @@ $prevChildRecord = $GLOBALS['TL_DCA']['tl_content']['list']['sorting']['child_re
 
 $GLOBALS['TL_DCA']['tl_content']['list']['sorting']['child_record_callback'] = static function (array $row) use ($prevChildRecord): string {
     $labels = [
-        'draggo_row_start' => '▦ Grid · Reihe Anfang',
-        'draggo_col'       => '▏ Grid · Spalte',
-        'draggo_row_stop'  => '▦ Grid · Reihe Ende',
+        'draggo_row_start' => $GLOBALS['TL_LANG']['tl_content']['draggo_grid_row_labels']['row_start'] ?? '▦ Grid · Reihe Anfang',
+        'draggo_col'       => $GLOBALS['TL_LANG']['tl_content']['draggo_grid_row_labels']['col'] ?? '▏ Grid · Spalte',
+        'draggo_row_stop'  => $GLOBALS['TL_LANG']['tl_content']['draggo_grid_row_labels']['row_stop'] ?? '▦ Grid · Reihe Ende',
     ];
 
     if (isset($labels[$row['type']])) {
@@ -853,7 +894,7 @@ $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_sp_images'] = [
 $GLOBALS['TL_DCA']['tl_content']['fields']['draggo_sp_side'] = [
     'inputType' => 'select',
     'options'   => ['left', 'right'],
-    'reference' => ['left' => 'Bild links', 'right' => 'Bild rechts'],
+    'reference' => &$GLOBALS['TL_LANG']['tl_content']['draggo_sp_side_options'],
     'eval'      => ['tl_class' => 'w50'],
 ];
 $GLOBALS['TL_DCA']['tl_content']['palettes']['draggo_scroll_split'] =
@@ -1046,8 +1087,22 @@ foreach (array_keys($GLOBALS['TL_DCA']['tl_content']['fields'] ?? []) as $draggo
     // emitted; PropsCallbacks::save already persisted the real value to
     // draggo_props. See DC_Table::save() guard (~line 3021).
     $GLOBALS['TL_DCA']['tl_content']['fields'][$draggoField]['eval']['doNotSaveEmpty'] = true;
+
+    // Without this, Contao's standard Widget::getPost() runs the submitted
+    // value through Input::post(), which strips tags and HTML-encodes
+    // "(<>& etc. into &#40;/&#60;/... before it ever reaches
+    // PropsCallbacks::save(). The Draggo editor's own save API stores these
+    // fields raw, so the two paths disagreed and the shared render layer
+    // (which already escapes/detects markup exactly once, expecting raw
+    // input) ended up double-escaping anything saved via the classic form.
+    // preserveTags routes the classic form through Input::postRaw() instead,
+    // which stores the value unmodified, matching the Draggo editor.
+    $draggoInputType = $GLOBALS['TL_DCA']['tl_content']['fields'][$draggoField]['inputType'] ?? null;
+    if (\in_array($draggoInputType, ['text', 'textarea'], true)) {
+        $GLOBALS['TL_DCA']['tl_content']['fields'][$draggoField]['eval']['preserveTags'] = true;
+    }
 }
-unset($draggoPropKeep, $draggoField);
+unset($draggoPropKeep, $draggoField, $draggoInputType);
 
 // Defense-in-depth: strip ANY orphan draggo_* content key (one with no real
 // column) from the values right before the core UPDATE — covers every save path

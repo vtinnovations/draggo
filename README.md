@@ -179,6 +179,11 @@ dupliziert und gelöscht; jedes Element erhält einen eigenen Stil-Tab mit den
 in [Content-Elemente](#content-elemente) und
 [Design-Tokens](#design-tokens-globals) beschriebenen Optionen.
 
+In einer Überschrift oder im Titel eines Textelements werden Wörter, die in
+`*Sternchen*` stehen, als Akzentwörter ausgegeben und erhalten die unter
+**Stil → Typografie** gesetzte Akzentfarbe — praktisch, um einen Teil einer
+Überschrift hervorzuheben, ohne sie in mehrere Elemente aufzuteilen.
+
 Der Editor liest die verfügbaren Elementtypen direkt aus Contaos eigener
 Registrierung — es werden also nie Elemente angeboten, die tatsächlich nicht
 existieren. Für native Draggo-Elemente stehen kuratierte Inline-Felder zur
@@ -312,7 +317,8 @@ bestehende Seiten ohne Konvertierung im Editor bearbeitbar sind.
 ## Design-Tokens („Globals")
 
 Unter „Globals" lassen sich seitenweite Design-Tokens (Farben, Abstände,
-Schriften, Rahmenradien, Schatten) sowie globale Standard-Typografie (Body,
+Schriften, Rahmenradien, Schatten, Container-Breiten) sowie globale
+Standard-Typografie (Body,
 Überschriften, Links) zentral pflegen. Elemente referenzieren diese Werte;
 eine Änderung wirkt sich sofort auf alle Elemente aus, die sie verwenden,
 ohne jedes Element einzeln anpassen zu müssen. Diese Funktion ist Teil der
@@ -393,11 +399,21 @@ und bearbeiten.
   vorbehalten.
 - Alle übrigen Draggo-Funktionen setzen die üblichen Contao-Bearbeitungsrechte
   auf Artikel und Seiten voraus.
-- Für den KI-Generator existieren zwei eigene, pro Benutzergruppe vergebbare
-  Berechtigungen unter **Benutzergruppen → Draggo**:
+- Seitenweite Einstellungen sind von den Seiteninhalten getrennt. Globals
+  (Design-Tokens und Standardstile) ändern, ein Header-/Footer-Layout anwenden
+  oder eine geteilte Komponente löschen wirkt sich auf jede Seite der Website
+  aus und erfordert deshalb eine eigene Berechtigung, nicht nur Artikelrechte.
+- Schreibzugriff auf den Dateiordner aus Draggos Medienauswahl (Hochladen,
+  Verschieben, Ordner anlegen) folgt Contaos eigenem Recht auf das Modul
+  **Dateien**. Das Durchsuchen und Auswählen vorhandener Dateien nicht — wer
+  die Dateiverwaltung nicht hat, kann also weiterhin bereits vorhandene Medien
+  einsetzen.
+- Draggo bringt drei eigene, pro Benutzergruppe vergebbare Berechtigungen unter
+  **Benutzergruppen → Draggo** mit:
 
   | Berechtigung | Bedeutung |
   |---|---|
+  | Seitenweite Draggo-Einstellungen ändern | Globals, Header-/Footer-Layouts, geteilte Komponenten. |
   | KI-Element-Generator nutzen | Erlaubt die Nutzung des KI-Generators. |
   | KI-Element-Typen löschen | Erlaubt das Löschen per KI erzeugter Elementtypen. |
 
@@ -435,7 +451,8 @@ Der Aktivierungsstatus wird im Backend in Klartext angezeigt, unter anderem:
 - Die Lizenz gilt nicht für eine der eingerichteten Domains.
 - Das hinterlegte Paket berechtigt nicht zur Nutzung von Draggo.
 - Die Lizenz ist noch nicht gültig.
-- Die gespeicherte Lizenz muss einmalig aktualisiert werden.
+- Die Lizenz wurde für diese Domain zurückgezogen.
+- Die Lizenz konnte zu lange nicht bestätigt werden.
 - Die Signaturprüfung ist auf diesem Server nicht verfügbar (PHP-Sodium
   fehlt).
 - Die gespeicherte Lizenz konnte nicht verifiziert werden.
@@ -445,6 +462,29 @@ zusätzlich serverseitig bestätigt; sie werden außerhalb des öffentlich
 erreichbaren Web-Verzeichnisses gespeichert. Der Registrierungsdienst kann
 Lizenzänderungen zusätzlich aktiv an die Installation übermitteln; auch diese
 Übermittlung ist authentifiziert und wird vor jeder Anwendung geprüft.
+
+### Domainwechsel
+
+Eine Lizenz ist an die bei v-t.one hinterlegten Domains gebunden. Wird eine
+Domain dort entfernt oder auf eine andere Website umgezogen, teilt der
+Registrierungsdienst dies der bisherigen Installation unmittelbar mit; sie
+gibt die Pro-Funktionen daraufhin sofort frei und Contao arbeitet unverändert
+weiter. Inhalte, Seiten und Einstellungen bleiben dabei vollständig erhalten.
+
+Betreibt eine Installation mehrere Domains derselben Lizenz, betrifft der
+Entzug ausschließlich die entfernte Domain; die übrigen bleiben freigeschaltet.
+
+Zwei Punkte sind dabei bewusst so gelöst:
+
+- **Das Zurückspielen einer älteren Sicherung stellt eine entzogene Lizenz
+  nicht wieder her.** Die Installation merkt sich den zuletzt bestätigten
+  Lizenzstand; ein älterer, für sich genommen gültiger Stand wird nicht mehr
+  akzeptiert. Wird die Domain später erneut lizenziert, greift das ganz normal.
+- **Ist die Installation nicht erreichbar, wirkt der Entzug trotzdem.** Jede
+  Lizenz gilt lokal nur bis zur nächsten fälligen Bestätigung. Gelingt diese
+  über einen längeren Zeitraum (rund sechs Wochen) überhaupt nicht mehr, werden
+  die Pro-Funktionen gesperrt, bis die Lizenz wieder bestätigt werden konnte.
+  Kurzzeitige Störungen des Registrierungsdienstes haben keine Auswirkung.
 
 ## Funktionsstatus-Tabelle
 

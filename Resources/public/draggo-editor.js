@@ -22,7 +22,7 @@
 (function () {
   'use strict';
 
-  var DRAGGO_VERSION = '20260618do';
+  var DRAGGO_VERSION = '20261106rev91';   // keep in sync with Draggo::ASSET_VERSION
   var PADDINGS = [['', '—'], ['none', '0'], ['xs', 'XS'], ['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL']];
   // Wrapper (grid) types the editor groups into rows/columns. Draggo's own by
   // default; extended at runtime with recognised third-party systems
@@ -96,7 +96,7 @@
       'Elemente': 'Elements', 'Strukturen': 'Structures', 'Komponenten': 'Components',
       'Element suchen …': 'Search element …', 'Spalten-Layouts': 'Column layouts',
       'KI-Elemente': 'AI elements', 'Draggo': 'Draggo', 'Text': 'Text', 'Medien': 'Media',
-      'Dateien': 'Files', 'Links': 'Links', 'Einbindungen': 'Includes',
+      'Dateien': 'Files', 'Verlinkungen': 'Hyperlinks', 'Einbindungen': 'Includes',
       'Klick = in aktive Spalte/Container · oder auf eine Spalte ziehen.': 'Click = into active column/container · or drag onto a column.',
       'Klick = fertiger Container · oder in eine Spalte ziehen (nur Inhalt).': 'Click = ready-made container · or drag into a column (content only).',
       // Toolbar / containers
@@ -125,7 +125,7 @@
       'Buchstabenabstand (px)': 'Letter spacing (px)', 'Wortabstand (px)': 'Word spacing (px)',
       'Ausrichtung': 'Alignment', 'Text-Ausrichtung': 'Text alignment', 'Textschatten': 'Text shadow',
       'Verlaufstext': 'Gradient text', 'Verlauf von': 'Gradient from', 'Verlauf bis': 'Gradient to',
-      'Abstand unten (px)': 'Margin bottom (px)', 'Kursiv': 'Italic',
+      'Abstand unten (px)': 'Margin bottom (px)', 'Abstand oben (px)': 'Margin top (px)', 'Kursiv': 'Italic',
       // Background / box
       'Innenabstand (oben/rechts/unten/links)': 'Padding (top/right/bottom/left)',
       'Außenabstand (oben/rechts/unten/links)': 'Margin (top/right/bottom/left)',
@@ -176,6 +176,7 @@
       'Button-Hover-Hintergrund': 'Button hover background', 'Button-Hover-Textfarbe': 'Button hover text colour',
       'Hover-Textfarbe': 'Hover text colour', 'Icon-Box': 'Icon box', 'Bild-Box': 'Image box',
       'Abstand Medien ↔ Text (px)': 'Media ↔ text gap (px)', 'Icon-Hintergrund (Kreis)': 'Icon background (circle)',
+      'Icon-Farbe (Hover)': 'Icon colour (hover)', 'Icon-Hintergrund (Hover)': 'Icon background (hover)',
       'Icon-Innenabstand (px)': 'Icon padding (px)', 'Bild-Höhe (px, 0 = auto)': 'Image height (px, 0 = auto)',
       'Medien-Eckenradius (px)': 'Media corner radius (px)', 'Hover-Effekt (anheben)': 'Hover effect (lift)',
       'Akkordeon': 'Accordion', 'Kopf-Hintergrund': 'Header background', 'Kopf-Textfarbe': 'Header text colour',
@@ -249,9 +250,12 @@
       'Quelle': 'Source', 'News-Archiv': 'News archive', 'Kalender': 'Calendar', 'News-Kategorie (optional)': 'News category (optional)',
       'Nur hervorgehobene': 'Featured only', 'Start-Seite (Unterseiten anzeigen)': 'Start page (show subpages)',
       'Spalten (1–4)': 'Columns (1–4)', 'Anzahl (0 = alle)': 'Count (0 = all)', 'Beschreibung zeigen': 'Show description',
-      'Mehr-Link zeigen': 'Show more-link', 'Typ': 'Type', 'Text': 'Text', 'Schließbar': 'Dismissable',
+      'Mehr-Link zeigen': 'Show more-link', 'Mehr-Link-Text (leer = „Mehr →")': 'More-link text (empty = "More →")', 'Typ': 'Type', 'Text': 'Text', 'Schließbar': 'Dismissable',
       'Zitat': 'Quote', 'Autor / Quelle': 'Author / source', 'Startwert': 'Start value', 'Zielwert': 'Target value',
-      'Präfix (z. B. +)': 'Prefix (e.g. +)', 'Suffix (z. B. %)': 'Suffix (e.g. %)', 'Dauer (ms)': 'Duration (ms)',
+      'Präfix (z. B. +)': 'Prefix (e.g. +)', 'Suffix (z. B. %)': 'Suffix (e.g. %)', 'Beschriftung (unter der Zahl)': 'Label (below the number)', 'Dauer (ms)': 'Duration (ms)',
+      'Bild nicht erreichbar – ist der Ordner als öffentlich markiert?': 'Image not accessible – is the folder set to public?',
+      'Verschieben fehlgeschlagen:': 'Move failed:',
+      'hierher verschieben': 'move here',
       'Beschriftung': 'Label', 'Wert (0–100)': 'Value (0–100)', 'Prozent anzeigen': 'Show percent',
       'Icon (für alle Punkte)': 'Icon (for all items)', 'Punkte (einer pro Zeile)': 'Items (one per line)',
       'Button-Link': 'Button link', 'Netzwerke (Icon wählen + URL)': 'Networks (choose icon + URL)',
@@ -290,14 +294,15 @@
       'Kacheln (gleich groß)': 'Tiles (equal size)', '1:1 Quadrat': '1:1 square', '3:4 Hoch': '3:4 portrait',
       'Keiner': 'None', 'Verdunkeln': 'Darken', 'Graustufen→Farbe': 'Greyscale→colour', 'Keine': 'None', 'Bild öffnen': 'Open image',
       'Automatisch (News/Event)': 'Automatic (news/event)', 'Nur News': 'News only', 'Nur Termine': 'Events only',
-      'Teaser': 'Teaser', 'Aufmacherbild': 'Featured image', 'Datum': 'Date', 'Autor': 'Author',
+      'Teaser': 'Teaser', 'Aufmacherbild': 'Featured image', 'Datum': 'Date', 'Autor': 'Author', 'Unterüberschrift': 'Subheadline', 'Beitragsinhalt': 'Post content',
+      'Kategorie-Typografie': 'Category typography', 'Teaser-Typografie': 'Teaser typography', 'Mehr-Link-Typografie': 'More-link typography',
       'Antwort … (Strg+Enter sendet)': 'Reply … (Ctrl+Enter sends)', 'Lade …': 'Loading …',
       // Element editor tabs + common
       'Stil': 'Style', 'Erweitert': 'Advanced', 'Speichern': 'Save', 'Abbrechen': 'Cancel',
       'Duplizieren': 'Duplicate', 'Kopieren': 'Copy', 'Einfügen': 'Paste', 'Hier einfügen': 'Paste here', 'Als Komponente speichern': 'Save as component',
       'Nur in der Vollversion': 'Full version only', 'Dieses Spalten-Layout gehört zur Vollversion (v-t.one).': 'This column layout is part of the full version (v-t.one).', 'Dieses Element gehört zur Vollversion (v-t.one).': 'This element is part of the full version (v-t.one).',
       'Globale Design-Werte gehören zur Vollversion (v-t.one).': 'Global design values are part of the full version (v-t.one).',
-      'Aus': 'Off', 'Immer': 'Always', 'Nur bei Hover': 'On hover only', 'Blocksatz': 'Justify', 'Gestapelt': 'Stacked', 'Verteilt': 'Spaced out', 'Wörter': 'Words', 'Unterstrich': 'Underline', 'klein': 'small', 'GROSS': 'UPPERCASE', 'Horizontal (Button rechts)': 'Horizontal (button right)', 'Hamburger + Slide-in': 'Hamburger + slide-in',
+      'Aus': 'Off', 'Immer': 'Always', 'Nur bei Hover': 'On hover only', 'Blocksatz': 'Justify', 'Gestapelt': 'Stacked', 'Verteilt': 'Spaced out', 'Wörter': 'Capitalise', 'Unterstrich': 'Underline', 'klein': 'lowercase', 'GROSS': 'UPPERCASE', 'Horizontal (Button rechts)': 'Horizontal (button right)', 'Hamburger + Slide-in': 'Hamburger + slide-in',
       'Design-Werte': 'Design values', 'Farben': 'Colors', 'Abstände': 'Spacings', 'Schriften': 'Fonts', 'Eckenradius': 'Corner radius', 'Schatten': 'Shadows', 'Schrift': 'Font', 'Abstand': 'Spacing',
       'Lege Farben und Werte einmal an und nutze sie überall. Änderst du einen Wert hier, ändert er sich auf der ganzen Website.': 'Define colors and values once and reuse them everywhere. Change a value here and it updates across the whole site.',
       'Noch keine Werte angelegt.': 'No values created yet.', 'löschen?': 'delete?', 'Neuen Wert anlegen': 'Create new value', 'Art': 'Type', 'Wert': 'Value', 'z. B. Primärfarbe': 'e.g. Primary color', 'z. B.': 'e.g.', 'Bitte Name und Wert angeben.': 'Please enter a name and a value.',
@@ -410,7 +415,7 @@
       'Konnte keine Seite planen — bitte Brief konkreter formulieren.': 'Could not plan a page — please make the brief more specific.',
       'Container erstellt.': 'containers created.',
       // Globals pane (sizes + headings)
-      'Größe': 'Size', 'Links': 'Links',
+      'Größe': 'Size',
       'Überschrift H1': 'Heading H1', 'Überschrift H2': 'Heading H2', 'Überschrift H3': 'Heading H3',
       'Überschrift H4': 'Heading H4', 'Überschrift H5': 'Heading H5', 'Überschrift H6': 'Heading H6',
       // Canvas chrome (row/column bars, empty hints, context menu) — translated at source via tr()
@@ -427,6 +432,287 @@
       'Wandelt diese Reihe in Draggos Grid um. Danach rendert das Frontend über Draggo — die Theme-Grid-Darstellung entfällt.': 'Converts this row to Draggo’s grid. The frontend then renders through Draggo — the theme grid presentation no longer applies.',
       'In Draggo-Grid umwandeln? Das Frontend nutzt danach Draggos Grid — die Theme-Grid-Darstellung entfällt.': 'Convert to Draggo grid? The frontend will then use Draggo’s grid — the theme grid presentation no longer applies.',
       'Umgewandelt.': 'Converted.',
+      // ── i18n audit 2026-10: strings that leaked German into the English UI ──
+      'Draggo: veraltete Editor-Datei. <code>assets:install</code> + Strg+F5.': 'Draggo: outdated editor file. Run <code>assets:install</code> and press Ctrl+F5.',
+      'Laden fehlgeschlagen:': 'Loading failed:',
+      'Server-Fehler': 'Server error',
+      'Tipp: <code>contao:migrate</code> ausführen (fehlende Spalte tl_article.draggo_layout?).': 'Tip: run <code>contao:migrate</code> (missing column tl_article.draggo_layout?).',
+      'Netzwerkfehler': 'Network error',
+      'Abgebrochen': 'Cancelled',
+      'unbekannter Fehler': 'unknown error',
+      'Aktion fehlgeschlagen:': 'Action failed:',
+      'Fehler': 'Error',
+      'Fehler:': 'Error:',
+      'Anfrage fehlgeschlagen': 'Request failed',
+      'Hell — Klick für Dunkel': 'Light — click for dark',
+      'Dunkel — Klick für Automatisch': 'Dark — click for automatic',
+      'Automatisch (OS) — Klick für Hell': 'Automatic (OS) — click for light',
+      'Vorschau': 'Preview',
+      'Hilfe': 'Help',
+      'Hilfe & Doku': 'Help & docs',
+      'Live-Vorschau in neuem Tab': 'Live preview in new tab',
+      'Leiste ausklappen': 'Expand sidebar',
+      'Leiste einklappen': 'Collapse sidebar',
+      'Seite wechseln': 'Switch page',
+      'Seite im selben Site-Root wechseln': 'Switch to another page in the same site root',
+      'Einheit': 'Unit',
+      'Leere Einheit.': 'Empty unit.',
+      'globale Einheit (schreibgeschützt)': 'global unit (read-only)',
+      'Sektion': 'Section',
+      'Container': 'Container',
+      'Container dupliziert.': 'Container duplicated.',
+      'Container kopiert.': 'Container copied.', 'Container dupliziert – auch auf anderen Seiten einfügbar.': 'Container duplicated – you can also paste it on other pages.', 'Diesen kopierten Container einfügen?': 'Paste this copied container?', 'Zwischenablage leer': 'clipboard empty',
+      'Kopieren fehlgeschlagen.': 'Copy failed.',
+      'Kein Container in der Zwischenablage. Erst einen Container kopieren.': 'No container in the clipboard. Copy a container first.',
+      'Container eingefügt.': 'Container pasted.',
+      'Container duplizieren': 'Duplicate container',
+      'Container kopieren': 'Copy container',
+      'Kopierten Container einfügen': 'Paste copied container',
+      'Kopierten Container hier einfügen': 'Paste copied container here',
+      'Leerer Container — Element/Struktur hierher ziehen oder oben anklicken.': 'Empty container — drag an element/structure here or click one above.',
+      'Spaltenbreiten 1–12 (Summe 12), z. B. 6,6 · 4,4,4 · 3,6,3 · 8,4:': 'Column widths 1–12 (sum 12), e.g. 6,6 · 4,4,4 · 3,6,3 · 8,4:',
+      'Kopiert:': 'Copied:',
+      'Zwischenablage ist leer. Erst ein Element kopieren.': 'Clipboard is empty. Copy an element first.',
+      'Bitte zuerst eine Spalte oder Sektion anklicken (oder die Komponente in eine Spalte ziehen).': 'Please click a column or section first (or drag the component into a column).',
+      'Bitte zuerst einen Bereich anklicken.': 'Please click an area first.',
+      'Bitte zuerst eine Spalte oder Sektion anklicken.': 'Please click a column or section first.',
+      'Bitte zuerst einen Container anlegen.': 'Please create a container first.',
+      'Name der Komponente:': 'Component name:',
+      'Als Komponente gespeichert.': 'Saved as component.',
+      'Komponente aus der Bibliothek löschen?': 'Delete this component from the library?',
+      'Noch keine. Rechtsklick auf ein Element → „Als Komponente speichern" (oder „Als Komponente" im Reihen-Kopf).': 'None yet. Right-click an element → "Save as component" (or "As component" in the row header).',
+      'Spalte/Sektion wählen, dann klicken zum Einfügen.': 'Select a column/section, then click to insert.',
+      'Einfügen oder in eine Spalte ziehen': 'Insert, or drag into a column',
+      'Struktur (im Theme bearbeiten)': 'Structure (edit in the theme)',
+      'Dieses Element hat keine Einstellungen.': 'This element has no settings.',
+      'Dieses Element hat keine Inhalts-Felder — über „Stil" und „Erweitert" gestalten und positionieren.': 'This element has no content fields — style and position it via "Style" and "Advanced".',
+      'Bitte Inhalt einfügen:': 'Please add content:',
+      'Lädt …': 'Loading …',
+      'Fragen': 'Ask',
+      'Nichts gefunden.': 'Nothing found.',
+      'Doku durchsuchen …': 'Search docs …',
+      'KI nicht konfiguriert — Doku oben durchsuchbar.': 'AI not configured — you can still search the docs above.',
+      'Doku konnte nicht geladen werden.': 'Docs could not be loaded.',
+      'Quellen:': 'Sources:',
+      '(keine Antwort)': '(no answer)',
+      'KI ist nicht konfiguriert. Trage deinen Claude-API-Schlüssel im Backend unter <strong>Draggo → Einstellungen</strong> ein.': 'AI is not configured. Enter your Claude API key in the backend under <strong>Draggo → Settings</strong>.',
+      'Bearbeite:': 'Editing:',
+      'KI wählt passende Vorlagen UND schreibt echte Texte. Inhalte danach anpassen.': 'The AI picks suitable templates AND writes real copy. Adjust the content afterwards.',
+      'Die KI ordnet GENAU deine Inhalte passenden Sektionen zu — erfindet nichts dazu.': 'The AI maps EXACTLY your content to suitable sections — it invents nothing.',
+      'Vorschau:': 'Preview:',
+      'KI arbeitet …': 'AI is working …',
+      'Maximal 4 Bilder.': 'Maximum 4 images.',
+      'Bild zu groß (max 5 MB).': 'Image too large (max 5 MB).',
+      'Konnte keine Seite bauen — bitte Inhalte deutlicher beschriften.': 'Could not build a page — please label your content more clearly.',
+      'Neues Element — sag mir grob, was es sein soll (z. B. „Team-Karten" oder „Bild-Slider"). Oder häng per 📎 einen Screenshot einer Sektion an, die ich nachbauen soll. Ich mache dir einen kompletten Vorschlag.': 'New element — tell me roughly what it should be (e.g. "team cards" or "image slider"). Or attach a screenshot of a section via 📎 and I\'ll rebuild it. I\'ll make you a complete proposal.',
+      'Diesen KI-Element-Typ löschen? Bereits platzierte Instanzen werden dann nicht mehr gerendert.': 'Delete this AI element type? Instances already placed will no longer be rendered.',
+      'Gelten überall, pro Element überschreibbar. Leer = erbt. Tablet/Mobil: leer erbt Desktop. Farben aus der Palette wählbar.': 'Apply everywhere and can be overridden per element. Empty = inherit. Tablet/mobile: empty inherits desktop. Colours can be picked from the palette.',
+      'Dunkel-Modus-Farbe': 'Dark mode colour',
+      'Leicht': 'Light',
+      'Halbfett': 'Semibold',
+      'Fett': 'Bold',
+      'Extrafett': 'Extra bold',
+      'Groß/Klein': 'Case',
+      'Gespeichert.': 'Saved.',
+      'Basis – gilt für alle Geräte.': 'Base – applies to all devices.',
+      'Tablet ≤991px – leere Felder erben Desktop.': 'Tablet ≤991px – empty fields inherit desktop.',
+      'Mobil ≤767px – leere Felder erben Desktop.': 'Mobile ≤767px – empty fields inherit desktop.',
+      'Tablet ≤991px — leere Felder erben Desktop.': 'Tablet ≤991px — empty fields inherit desktop.',
+      'Mobil ≤767px — leere Felder erben Desktop.': 'Mobile ≤767px — empty fields inherit desktop.',
+      'Telefon': 'Phone',
+      'Zahl': 'Number',
+      'Textfeld': 'Text area',
+      'Auswahl (radio)': 'Choice (radio)',
+      'Checkboxen': 'Checkboxes',
+      'Datei-Upload': 'File upload',
+      'Verstecktes Feld': 'Hidden field',
+      'Text / Hinweis': 'Text / note',
+      'Spamschutz': 'Spam protection',
+      'Absenden-Button': 'Submit button',
+      'Neues Formular': 'New form',
+      'Name des Formulars:': 'Form name:',
+      'Wähle oben ein Formular oder lege ein neues an.': 'Choose a form above or create a new one.',
+      'Felder': 'Fields',
+      'Noch keine Felder — unten hinzufügen.': 'No fields yet — add them below.',
+      'Feld hinzufügen': 'Add field',
+      'Versand & Einstellungen': 'Delivery & settings',
+      'Per E-Mail versenden': 'Send by email',
+      'Empfänger (E-Mail, mit Komma trennen)': 'Recipients (email, comma-separated)',
+      'Betreff': 'Subject',
+      'Neue Formular-Eingabe': 'New form submission',
+      'Bestätigungstext (nach dem Absenden)': 'Confirmation text (after submitting)',
+      'Absenden': 'Submit',
+      'Nach oben': 'Move up',
+      'Nach unten': 'Move down',
+      'Dieses Feld löschen?': 'Delete this field?',
+      'Feldname (Übermittlungs-Schlüssel)': 'Field name (submission key)',
+      'z. B. vorname': 'e.g. firstname',
+      'Pflichtfeld': 'Required',
+      'Option entfernen': 'Remove option',
+      'Optionen (Label + Wert)': 'Options (label + value)',
+      'Min. Länge': 'Min. length',
+      'Max. Länge': 'Max. length',
+      'Hilfetext': 'Help text',
+      'kleiner Hinweis unter dem Feld': 'small hint below the field',
+      'z. B. name, email, tel, off': 'e.g. name, email, tel, off',
+      'Erben / 100%': 'Inherit / 100%',
+      'Breite Desktop': 'Width desktop',
+      'Breite Tablet (≤991px)': 'Width tablet (≤991px)',
+      'Breite Mobil (≤767px)': 'Width mobile (≤767px)',
+      'Dateien wählen': 'Choose files',
+      'Keine Dateien': 'No files',
+      '+ Ordner': '+ Folder',
+      '⤒ Hochladen': '⤒ Upload',
+      '⤒ Hochladen (mehrere)': '⤒ Upload (multiple)',
+      'Mehrere Dateien wählen oder in die Liste ziehen': 'Choose multiple files or drag them into the list',
+      'Datei wählen oder in die Liste ziehen': 'Choose a file or drag it into the list',
+      'Suchen…': 'Search…',
+      'Fertig': 'Done',
+      'Warte…': 'Waiting…',
+      'fertig': 'done',
+      'fehlgeschlagen': 'failed',
+      'Name des neuen Ordners:': 'Name of the new folder:',
+      'Ordner anlegen fehlgeschlagen:': 'Creating the folder failed:',
+      'Ordner ist leer.': 'Folder is empty.',
+      'Font Awesome nicht installiert. Paket in <code>Resources/public/vendor/fontawesome/</code> ablegen.': 'Font Awesome is not installed. Put the package in <code>Resources/public/vendor/fontawesome/</code>.',
+      'Icons — tippe zum Suchen.': 'Icons — type to search.',
+      'Kein Icon gefunden.': 'No icon found.',
+      'Dynamischen Wert einfügen': 'Insert dynamic value',
+      'Einpassen': 'Fit',
+      'Zuschneiden': 'Crop',
+      'Keine Mitglieder-Gruppen angelegt.': 'No member groups created yet.',
+      'Ein Eintrag pro Zeile': 'One entry per line',
+      '+ Zeile': '+ Row',
+      '− Zeile': '− Row',
+      '+ Spalte': '+ Column',
+      '− Spalte': '− Column',
+      'Eintrag': 'Entry',
+      'Eintrag entfernen': 'Remove entry',
+      'Begriff': 'Term',
+      'Karte entfernen': 'Remove card',
+      'Bild wählen': 'Choose image',
+      'Bild entfernen': 'Remove image',
+      'Globale Farbe': 'Global colour',
+      'Container/Hintergrund immer voll breit. „Boxed" zentriert nur den Inhalt (max. 1140px).': 'Container/background is always full width. "Boxed" only centres the content (max. 1140px).',
+      'Standard (Spalte)': 'Default (column)',
+      'Richtung': 'Direction',
+      'Reihe →': 'Row →',
+      'Spalte ↓': 'Column ↓',
+      'Reihe ←': 'Row ←',
+      'Spalte ↑': 'Column ↑',
+      'Verteilen (justify)': 'Distribute (justify)',
+      'Anfang': 'Start',
+      'Ende': 'End',
+      'Zwischenraum': 'Space between',
+      'Umgebend': 'Space around',
+      'Gleichmäßig': 'Space evenly',
+      'Ausrichten (align)': 'Align',
+      'Strecken': 'Stretch',
+      'Umbruch': 'Wrap',
+      'Kein Umbruch': 'No wrap',
+      'Abstand (gap)': 'Gap',
+      'Spalten': 'Columns',
+      'Eigene Spalten (z. B. 6,6 oder 4,4,4)': 'Custom columns (e.g. 6,6 or 4,4,4)',
+      'Desktop bestimmt die Spaltenanzahl. Tablet/Mobil verteilen dieselben Spalten neu (z. B. Desktop 3 → Tablet 2 → Mobil 1).': 'Desktop sets the number of columns. Tablet/mobile redistribute the same columns (e.g. desktop 3 → tablet 2 → mobile 1).',
+      'Bild-Größe': 'Image size',
+      'Bild-Position': 'Image position',
+      'Wiederholung': 'Repeat',
+      'Parallax (fixiert)': 'Parallax (fixed)',
+      'Verlauf greift nur, wenn KEIN Hintergrundbild gesetzt ist. Beide Farben wählen.': 'The gradient only applies when NO background image is set. Choose both colours.',
+      'Video-Datei (MP4/WebM)': 'Video file (MP4/WebM)',
+      'Poster-Bild (optional)': 'Poster image (optional)',
+      'Video läuft stumm in Schleife (Autoplay). Tipp: kleine, komprimierte Datei.': 'The video plays muted in a loop (autoplay). Tip: use a small, compressed file.',
+      'Bilder wählen …': 'Choose images …',
+      'Intervall (ms)': 'Interval (ms)',
+      'Overlay-Farbe': 'Overlay colour',
+      'Overlay-Bild': 'Overlay image',
+      'Negativ mult.': 'Screen',
+      'Ineinanderkopieren': 'Overlay',
+      'Schriftart (CSS)': 'Font family (CSS)',
+      'z. B. Arial, sans-serif': 'e.g. Arial, sans-serif',
+      'Schriftstärke': 'Font weight',
+      'Zeilenhöhe (z. B. 1.5)': 'Line height (e.g. 1.5)',
+      'Farbverlauf-Text': 'Gradient text',
+      'Breite (z. B. 300px / 50%)': 'Width (e.g. 300px / 50%)',
+      'Klebend': 'Sticky',
+      'Drehung (°)': 'Rotation (°)',
+      'Skalierung (z. B. 1.1)': 'Scale (e.g. 1.1)',
+      'Innenabstand (padding)': 'Padding',
+      'Außenabstand (margin)': 'Margin',
+      'Sichtbarkeit pro Gerät': 'Visibility per device',
+      'Auf Desktop verstecken': 'Hide on desktop',
+      'Auf Tablet verstecken': 'Hide on tablet',
+      'Auf Mobil verstecken': 'Hide on mobile',
+      'Größe & Deckkraft': 'Size & opacity',
+      'Deckkraft (Alpha)': 'Opacity (alpha)',
+      'selector{ ... } oder bare Regeln': 'selector{ ... } or plain rules',
+      'selector { color: red } — oder nur Deklarationen': 'selector { color: red } — or just declarations',
+      'keine': 'none',
+      'Absatz': 'Paragraph',
+      'Liste': 'List',
+      'Nummerierte Liste': 'Numbered list',
+      'Format entfernen': 'Clear formatting',
+      'Screenshot/Bild anhängen': 'Attach screenshot/image',
+      'Globale Schriften': 'Global fonts',
+      'Benutzerdefiniert': 'Custom',
+      'Eigener Abstand': 'Custom gap', 'Slider (Spalten als Slides)': 'Slider (columns as slides)', 'Sichtbare Slides': 'Visible slides', 'Automatisch weiter': 'Auto-play', 'Aus': 'Off', 'An': 'On', 'Ausblenden': 'Fade out', 'Unten weich ausblenden': 'Soft fade at the bottom', 'Oben weich ausblenden': 'Soft fade at the top', 'Oben und unten': 'Top and bottom', 'Heller Schein (lesbar auf Bildern)': 'Light glow (readable on images)', 'Bogen (oben rund)': 'Arch (round top)', 'Kreis': 'Circle', 'Bildform': 'Shape', 'Nein': 'No', 'Rahmen (px)': 'Frame (px)', 'Bildrahmen-Farbe': 'Image frame colour', 'Medien über dem Text (z. B. nur Mobil)': 'Media above the text (e.g. mobile only)', 'Menü-Textfarbe': 'Menu text colour', 'Menü-Textfarbe aktiv/Hover': 'Menu text colour active/hover', 'Erste Nummer (Standard 1)': 'First number (default 1)', 'Preis-Typografie': 'Price typography', 'Box-Position (bei Breite/Max-Breite)': 'Box position (with width/max width)',
+      'Bild oben (optional)': 'Image on top (optional)', 'Untertitel (z. B. Dauer: ca. 1 Stunde)': 'Subtitle (e.g. Duration: about 1 hour)', 'Beschreibung (optional)': 'Description (optional)', 'Überschrift über der Liste (optional)': 'Heading above the list (optional)',
+      'Häkchen vor Leistungen (Farbe)': 'Check marks before items (colour)', 'Bild-Höhe (px)': 'Image height (px)', 'Textfarbe (Beschreibung/Liste)': 'Text colour (description/list)', 'Text-Logo: Bild neben dem Text zeigen': 'Text logo: show the image beside the text', 'Akzentfarbe (*Wörter* in der Überschrift)': 'Accent colour (*words* in the heading)', 'Schriftgröße auf kleinen Bildschirmen beibehalten': 'Keep font size on small screens', 'Header-Button im Mobil-Menü zeigen': 'Show header button in mobile menu',
+      'Logo-Art': 'Logo type', 'Logo-Text (nur bei Text-Logo; *a* = Akzentfarbe)': 'Logo text (text logo only; *a* = accent colour)', 'Unterzeile / Tagline (optional)': 'Tagline (optional)',
+      'Position der Unterzeile': 'Tagline position', 'Logo-Bild (nur bei Bild-Logo)': 'Logo image (image logo only)', 'Rechts daneben': 'Beside (right)', 'Darunter': 'Below',
+      'Akzentfarbe (Text-Logo, *x*)': 'Accent colour (text logo, *x*)', 'Text-Logo: Name': 'Text logo: name', 'Text-Logo: Unterzeile': 'Text logo: tagline',
+      'Darstellung': 'Display', 'Liste (Zeitleiste)': 'List (timeline)', 'Karten nebeneinander': 'Cards side by side', 'Spalten (Karten)': 'Columns (cards)', 'Abstand zw. Karten (px)': 'Gap between cards (px)',
+      'Karten-Hintergrund': 'Card background', 'Karten-Eckenradius (px)': 'Card corner radius (px)', 'Karten-Innenabstand (px)': 'Card padding (px)', 'Karten-Schatten': 'Card shadow',
+      'Nummer-Verlauf bis (optional)': 'Number gradient to (optional)', 'Nummer-Kreis (px)': 'Number circle (px)', 'Nummer-Schriftart': 'Number font',
+      'Feld-Eckenradius (px, 999 = Pille)': 'Field corner radius (px, 999 = pill)', 'Textbereich-Eckenradius (px)': 'Text area corner radius (px)', 'wie Felder': 'as fields',
+      'Feld-Innenabstand vertikal (px)': 'Field padding vertical (px)', 'Feld-Innenabstand horizontal (px)': 'Field padding horizontal (px)', 'Dropdown-Pfeil-Farbe': 'Dropdown arrow colour',
+      'Beschriftung Schriftgröße (px)': 'Label font size (px)', 'Beschriftung Gewicht': 'Label weight', 'Hinweistext-Farbe': 'Note text colour', 'Button-Verlauf bis (optional)': 'Button gradient to (optional)',
+      'Button-Schriftart': 'Button font', 'Button-Schriftgröße (px)': 'Button font size (px)', 'Button-Innenabstand vertikal (px)': 'Button padding vertical (px)', 'Button-Innenabstand horizontal (px)': 'Button padding horizontal (px)', 'Button-Schatten': 'Button shadow', 'Uhrzeit': 'Time',
+      'Bezeichnung': 'Label', 'Wert': 'Value', 'Beschreibung (kleine Zeile darunter, optional)': 'Description (small line below, optional)', 'Eintrag': 'Entry', 'Max. Breite': 'Max width',
+      'Innenabstand Kopf (oben/rechts/unten/links)': 'Header padding (top/right/bottom/left)', 'Innenabstand Inhalt (oben/rechts/unten/links)': 'Content padding (top/right/bottom/left)',
+      'Akkordeon-Icon': 'Accordion icon', 'Eigenes Icon (statt +)': 'Custom icon (instead of +)', 'Icon wenn geöffnet (leer = gleiches Icon, gedreht)': 'Icon when open (empty = same icon, rotated)',
+      'Drehung beim Öffnen': 'Rotation when opening', '45° (+ wird ×)': '45° (+ becomes ×)', 'Icon-Farbe (geöffnet)': 'Icon colour (open)', 'Icon-Position': 'Icon position',
+      'Links (vor dem Titel)': 'Left (before the title)', 'Icon-Hintergrund (Kreis)': 'Icon background (circle)', 'Icon-Größe (px)': 'Icon size (px)', 'Icon-Farbe': 'Icon colour',
+      'Schatten je Eintrag': 'Shadow per entry', 'Schatten (geöffneter Eintrag)': 'Shadow (open entry)', 'Wie oben': 'Same as above',
+      'Bild statt Aufzählungszeichen (ersetzt das Icon)': 'Image instead of bullets (replaces the icon)', 'Bild-Breite (px)': 'Image width (px)',
+      'Bild-Eckenradius (px, 999 = rund)': 'Image corner radius (px, 999 = round)', 'Abstand Icon/Bild ↔ Text (px)': 'Gap icon/image ↔ text (px)', 'Bild': 'Image',
+      'Containerbreiten': 'Container widths', 'Containerbreite': 'Container width', 'wie oben': 'same as above', 'Mobil': 'Mobile',
+      'Maximale Inhaltsbreite je Bildschirm (px, %, rem, vw). Tablet/Mobil leer = wie darüber. Danach bei Containern und Reihen unter „Breite" auswählbar.': 'Maximum content width per screen (px, %, rem, vw). Empty tablet/mobile = same as above. Then selectable on containers and rows under "Width".',
+      'Reihen-Breite': 'Row width', 'Standard (Theme-Container)': 'Default (theme container)', 'Volle Breite': 'Full width',
+      'Eigene Breiten unter Globals → Neuen Wert anlegen → Containerbreite.': 'Add your own widths under Globals → Add new token → Container width.',
+      'Boxed (zentriert, 1140px)': 'Boxed (centred, 1140px)',
+      'Container/Hintergrund immer voll breit. „Boxed" bzw. eine Containerbreite (Globals) zentriert nur den Inhalt.': 'Container/background is always full width. "Boxed" or a container width (Globals) only centres the content.',
+      'Header-Layout': 'Header layout', 'Fertiges Header-Layout wählen': 'Choose a ready-made header layout',
+      'Ordnet Logo, Menü und Button neu an. Ihr Logo, Menü, Button-Text und alle Stile bleiben erhalten. Vorher wird automatisch ein Wiederherstellungspunkt gesetzt.': 'Re-arranges logo, menu and button. Your logo, menu, button text and all styles are kept. A restore point is created automatically first.',
+      'Header auf dieses Layout umstellen?': 'Switch the header to this layout?',
+      'Teile, die das neue Layout nicht verwendet, werden entfernt (über die Historie wiederherstellbar).': 'Parts the new layout does not use are removed (restorable from History).',
+      'Header-Layout übernommen.': 'Header layout applied.', 'Strecken (fill)': 'Stretch (fill)',
+      'Bildunterschrift-Farbe': 'Caption colour', 'Bildunterschrift-Größe (px)': 'Caption size (px)', 'Bildunterschrift-Ausrichtung': 'Caption alignment', 'Link-Deckkraft (0–1)': 'Link opacity (0–1)',
+      'Aufzählungszeichen': 'Bullet style', 'Farbe der Aufzählungszeichen': 'Bullet colour', 'Farbe fetter Text': 'Bold text colour', 'Icon statt Aufzählungszeichen': 'Icon instead of bullets',
+      'Abstand Icon ↔ Text (px)': 'Icon ↔ text gap (px)', '● Punkt': '● Disc', '○ Kreis': '○ Circle', '■ Quadrat': '■ Square',
+      'Überlauf (overflow)': 'Overflow', 'Überlauf X': 'Overflow X', 'Überlauf Y': 'Overflow Y', 'Überlauf': 'Overflow',
+      'Sichtbar (visible)': 'Visible', 'Abschneiden (hidden)': 'Hidden', 'Hart abschneiden (clip)': 'Clip',
+      'Scrollen bei Bedarf (auto)': 'Scroll if needed (auto)', 'Immer scrollen (scroll)': 'Always scroll',
+      'z. B. 10px': 'e.g. 10px', 'z. B. 0 / 10px': 'e.g. 0 / 10px',
+      'z. B. 24px / 2rem': 'e.g. 24px / 2rem',
+      // Undo / Redo
+      'Rückgängig (Strg+Z)': 'Undo (Ctrl+Z)', 'Wiederholen (Strg+Umschalt+Z)': 'Redo (Ctrl+Shift+Z)', 'Rückgängig': 'Undo', 'Wiederholen': 'Redo', 'Rückgängig gemacht.': 'Undone.', 'Wiederholt.': 'Redone.',
+      // History panel
+      'Historie': 'History', 'Wiederherstellungspunkte je Container. „Auto"-Punkte entstehen beim Öffnen des Editors und vor riskanten Aktionen (Löschen, Struktur ändern, Vorlage einfügen).': 'Restore points per container. "Auto" points are created when the editor opens and before risky actions (delete, change structure, insert template).',
+      'Hover-Verlauf': 'Hover gradient', 'Bau dieses Element/diese Sektion aus dem angehängten Bild nach.': 'Rebuild this element/section from the attached image.', 'Eckenradius je Ecke (oben-links/oben-rechts/unten-rechts/unten-links)': 'Corner radius per corner (top-left/top-right/bottom-right/bottom-left)', 'Rahmen-Breite je Seite (oben/rechts/unten/links)': 'Border width per side (top/right/bottom/left)', 'Hover-Deckkraft (0–1)': 'Hover opacity (0–1)', 'Übergangsdauer (ms)': 'Transition duration (ms)', 'Übergang (Easing)': 'Transition easing',
+      // Structures → Wrapper
+      'Ein einzelnes div — Elemente hineinziehen und über „Layout" gestalten.': 'A single plain div — drag elements in and style it via "Layout".', 'Wrapper löschen': 'Delete wrapper', 'Wrapper-Layout bearbeiten': 'Edit wrapper layout', 'Wrapper-Layout': 'Wrapper layout',
+      // Advanced → Display (element)
+      'Anzeige': 'Display', 'Inline-Block': 'Inline block', 'Inline-Flexbox': 'Inline flexbox',
+      // Background repeat / parallax option labels (container layout)
+      'kacheln': 'tile', 'vertikal': 'vertical', 'aus': 'off', 'an': 'on',
+      'Stark': 'Strong', 'Sehr stark': 'Very strong',
+      // Opening-hours timezone choices
+      'Berlin / Deutschland': 'Berlin / Germany', 'Wien / Österreich': 'Vienna / Austria', 'Zürich / Schweiz': 'Zurich / Switzerland',
+      'Rom': 'Rome', 'Warschau': 'Warsaw', 'Athen': 'Athens', 'Moskau': 'Moscow', 'Indien': 'India', 'Singapur': 'Singapore', 'Tokio': 'Tokyo',
+      'entfernen': 'remove',
+      'leeren': 'clear',
+      'Füge deine Inhalte ein und beschrifte sie, z. B.:\n\nÜberschrift: Nachhaltige Möbel aus Münster\nÜber uns: Wir fertigen seit 2008 …\nLeistungen: Tischlerei, Restaurierung, Beratung\nKontakt: info@…, 0251 …': 'Paste your content and label it, e.g.:\n\nHeadline: Sustainable furniture from Manchester\nAbout us: Crafting since 2008 …\nServices: Joinery, restoration, consulting\nContact: info@…, 0161 …',
     },
   };
   function tr(s) {
@@ -434,25 +720,90 @@
     var d = I18N[DRAGGO_LANG];
     return (d && d[s]) ? d[s] : s;
   }
-  // Translate the editor chrome in place. Skips canvas + KI chat/preview.
+  /**
+   * Quote a name in the current language. The quotation marks used to be
+   * concatenated as literal „…" around a translated string, so the English UI
+   * showed German quotes in dialogs and toasts.
+   */
+  function quo(s) {
+    return DRAGGO_LANG === 'de' ? ('„' + s + '"') : ('"' + s + '"');
+  }
+  // Non-blocking, in-editor replacements for window.confirm / window.prompt.
+  // Both return a Promise: dgConfirm → true/false, dgPrompt → string or null
+  // (cancel). Enter confirms, Escape cancels; hooks: [data-dlg-ok]/[data-dlg-cancel].
+  function dgDialog(kind, message, def) {
+    return new Promise(function (resolve) {
+      var de = DRAGGO_LANG === 'de';
+      var ov = document.createElement('div'); ov.className = 'draggo-dlg-overlay';
+      var box = document.createElement('div'); box.className = 'draggo-dlg';
+      box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+      var msg = document.createElement('p'); msg.className = 'draggo-dlg-msg'; msg.textContent = message;
+      box.appendChild(msg);
+      var input = null;
+      if (kind === 'prompt') {
+        input = document.createElement('input'); input.type = 'text'; input.className = 'draggo-dlg-input';
+        input.value = def == null ? '' : String(def);
+        box.appendChild(input);
+      }
+      var row = document.createElement('div'); row.className = 'draggo-dlg-btns';
+      var cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'draggo-dlg-btn';
+      cancel.setAttribute('data-dlg-cancel', ''); cancel.textContent = de ? 'Abbrechen' : 'Cancel';
+      var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'draggo-dlg-btn is-primary';
+      ok.setAttribute('data-dlg-ok', ''); ok.textContent = 'OK';
+      row.appendChild(cancel); row.appendChild(ok); box.appendChild(row);
+      ov.appendChild(box); document.body.appendChild(ov);
+      var done = function (v) { document.removeEventListener('keydown', onKey, true); ov.remove(); resolve(v); };
+      var accept = function () { done(kind === 'prompt' ? input.value : true); };
+      var abort = function () { done(kind === 'prompt' ? null : false); };
+      var onKey = function (e) {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); abort(); }
+        else if (e.key === 'Enter') {
+          e.preventDefault(); e.stopPropagation();
+          // Enter activates the FOCUSED button, as every native dialog does.
+          // Mapping it to OK regardless meant tabbing to Cancel and pressing
+          // Enter deleted the element the dialog was asking about.
+          if (document.activeElement === cancel) abort(); else accept();
+        }
+      };
+      document.addEventListener('keydown', onKey, true);
+      ok.addEventListener('click', accept);
+      cancel.addEventListener('click', abort);
+      ov.addEventListener('mousedown', function (e) { if (e.target === ov) abort(); });
+      (input || ok).focus();
+      if (input) input.select();
+    });
+  }
+  function dgConfirm(message) { return dgDialog('confirm', message); }
+  function dgPrompt(message, def) { return dgDialog('prompt', message, def); }
+  // Translate the editor chrome in place: sidebar, toolbar, canvas chrome (bars,
+  // labels, hints) and body-level overlays (file/icon picker, menus, toasts).
+  // User content is skipped: rendered element previews, KI chat/preview,
+  // rich-text areas and form fields.
   var _trBusy = false;
+  var TR_SKIP = '.draggo-item-preview, .draggo-ki-log, .draggo-ki-preview-body, [contenteditable="true"], textarea';
   function translateChrome(rootEl) {
     if (DRAGGO_LANG === 'de' || !I18N[DRAGGO_LANG]) return;
     var dict = I18N[DRAGGO_LANG];
-    var scopes = (rootEl || document).querySelectorAll('.draggo-side, .draggo-toolbar');
+    var scope = document.body || rootEl;
+    if (!scope) return;
     _trBusy = true;
-    scopes.forEach(function (scope) {
-      var walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
-        acceptNode: function (n) {
-          if (!n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
-          if (n.parentNode && n.parentNode.closest && n.parentNode.closest('.draggo-ki-log, .draggo-ki-preview-body')) return NodeFilter.FILTER_REJECT;
-          return NodeFilter.FILTER_ACCEPT;
-        },
+    var walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (n) {
+        if (!n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        var p = n.parentNode;
+        if (!p || !p.closest || /^(SCRIPT|STYLE)$/.test(p.nodeName) || p.closest(TR_SKIP)) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      },
+    });
+    var nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+    // Only write when the value changes — identity entries (e.g. 'Desktop')
+    // would otherwise re-trigger the MutationObserver every frame.
+    nodes.forEach(function (tn) { var k = tn.nodeValue.trim(); if (dict[k] && dict[k] !== k) tn.nodeValue = tn.nodeValue.replace(k, dict[k]); });
+    ['placeholder', 'title', 'aria-label'].forEach(function (a) {
+      scope.querySelectorAll('[' + a + ']').forEach(function (e) {
+        if (e.closest('.draggo-item-preview')) return;
+        var k = e.getAttribute(a); if (dict[k] && dict[k] !== k) e.setAttribute(a, dict[k]);
       });
-      var nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
-      nodes.forEach(function (tn) { var k = tn.nodeValue.trim(); if (dict[k]) tn.nodeValue = tn.nodeValue.replace(k, dict[k]); });
-      scope.querySelectorAll('[placeholder]').forEach(function (e) { var k = e.getAttribute('placeholder'); if (dict[k]) e.setAttribute('placeholder', dict[k]); });
-      scope.querySelectorAll('[title]').forEach(function (e) { var k = e.getAttribute('title'); if (dict[k]) e.setAttribute('title', dict[k]); });
     });
     _trBusy = false;
   }
@@ -467,7 +818,7 @@
     var id = parseInt(root.dataset.id, 10);
     if (root.dataset.mode === undefined || isNaN(id)) {
       root.innerHTML = '<p style="padding:2rem;color:#b91c1c;font-family:sans-serif">' +
-        'Draggo: veraltete Editor-Datei. <code>assets:install</code> + Strg+F5.</p>';
+        tr('Draggo: veraltete Editor-Datei. <code>assets:install</code> + Strg+F5.') + '</p>';
       return;
     }
 
@@ -484,6 +835,7 @@
   class DraggoEditor {
     constructor(opts) {
       this.root = opts.root;
+      this.root.__draggoEditor = this; // debugging handle (devtools: $('#draggo-editor').__draggoEditor)
       this.mode = opts.mode;
       this.containerId = opts.containerId;
       this.csrfToken = opts.csrfToken;
@@ -540,7 +892,7 @@
       if (btn) {
         var ic = this._theme === 'light' ? 'fa-sun' : (this._theme === 'dark' ? 'fa-moon' : 'fa-adjust');
         btn.innerHTML = '<i class="fas ' + ic + '" aria-hidden="true"></i>';
-        btn.title = this._theme === 'light' ? 'Hell — Klick für Dunkel' : (this._theme === 'dark' ? 'Dunkel — Klick für Automatisch' : 'Automatisch (OS) — Klick für Hell');
+        btn.title = tr(this._theme === 'light' ? 'Hell — Klick für Dunkel' : (this._theme === 'dark' ? 'Dunkel — Klick für Automatisch' : 'Automatisch (OS) — Klick für Hell'));
       }
     }
 
@@ -578,12 +930,22 @@
         await this.loadFiles();
         await this.loadTokens();
         await this.loadContent();
+        if (this.mode === 'unit') {
+          this.api('/unit/' + this.containerId + '/header-layouts').then((d) => {
+            this._headerLayouts = (d && d.layouts) || [];
+            var hb = document.getElementById('draggo-headers-btn');
+            if (hb && d && d.type === 'header') hb.hidden = false;
+          }).catch(function () {});
+        }
+        // Automatic "Editor opened" restore point(s) — server skips containers
+        // unchanged since their last point. Fire-and-forget: never blocks editing.
+        this.api((this.mode === 'unit' ? '/unit/' : '/page/') + this.containerId + '/history/auto', 'POST', {}).catch(function () {});
       } catch (e) {
         this.fail(e);
         var c = document.getElementById('draggo-canvas');
-        if (c) c.innerHTML = '<p style="padding:2rem;color:#b91c1c">Laden fehlgeschlagen: ' +
-          esc((e && e.error && e.error.message) || 'Server-Fehler') +
-          '<br><br>Tipp: <code>contao:migrate</code> ausführen (fehlende Spalte tl_article.draggo_layout?).</p>';
+        if (c) c.innerHTML = '<p style="padding:2rem;color:#b91c1c">' + tr('Laden fehlgeschlagen:') + ' ' +
+          esc((e && e.error && e.error.message) || tr('Server-Fehler')) +
+          '<br><br>' + tr('Tipp: <code>contao:migrate</code> ausführen (fehlende Spalte tl_article.draggo_layout?).') + '</p>';
       }
     }
 
@@ -598,14 +960,87 @@
         var obs = new MutationObserver(function () {
           if (_trBusy || pending) return;
           pending = true;
-          (window.requestAnimationFrame || window.setTimeout)(function () { pending = false; translateChrome(self.root); }, 0);
+          // rAF never fires in a hidden tab — `pending` would stay set and stall
+          // all later sweeps, so fall back to a timer while hidden.
+          var later = (document.hidden || !window.requestAnimationFrame) ? function (fn) { window.setTimeout(fn, 0); } : window.requestAnimationFrame.bind(window);
+          later(function () { pending = false; translateChrome(self.root); });
         });
-        obs.observe(this.root, { childList: true, subtree: true, characterData: true });
+        // Body, not root: pickers, menus and toasts are appended to <body>.
+        obs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title', 'placeholder', 'aria-label'] });
       } catch (e) { /* observer optional */ }
     }
 
     // ── API ──────────────────────────────────────────────────────
+    // Every call goes through here; changes inside a container first record an
+    // undo snapshot of that container (see captureUndoFor()).
     api(path, method, body) {
+      var m = (method || 'GET').toUpperCase();
+      if (m === 'GET' || this._undoBusy) return this.rawApi(path, method, body);
+      var self = this;
+      return this.captureUndoFor(path).then(function () { return self.rawApi(path, method, body); });
+    }
+
+    // ── Undo / Redo ───────────────────────────────────────────────────
+    // Container a mutating API path changes ({pid, ptable}) or null when the
+    // call isn't undoable (page-level container ops, forms, globals, files …).
+    undoTargetFor(path) {
+      var mm;
+      if ((mm = path.match(/^\/article\/(\d+)\/(element|reorder|structure|paste|component|template|layout|rename)$/))) {
+        return { pid: parseInt(mm[1], 10), ptable: 'tl_article' };
+      }
+      if ((mm = path.match(/^\/unit\/(\d+)\/(element|reorder|structure|paste|component|template|layout|header-layout)$/))) {
+        return { pid: parseInt(mm[1], 10), ptable: 'tl_draggo_unit' };
+      }
+      if ((mm = path.match(/^\/element\/(\d+)(\/[a-z-]+)?$/))) {
+        if (this.mode === 'unit') return { pid: this.containerId, ptable: 'tl_draggo_unit' };
+        var elm = this._elemById && this._elemById[mm[1]];
+        return (elm && elm.pid) ? { pid: parseInt(elm.pid, 10), ptable: 'tl_article' } : null;
+      }
+      return null;
+    }
+
+    // Record an undo step before a change. Changes to the same container
+    // within 1.5 s form ONE step (e.g. deleting a row = several DELETEs).
+    // Never blocks the change: a failed capture just skips the step.
+    captureUndoFor(path) {
+      var t = this.undoTargetFor(path);
+      if (!t) return Promise.resolve();
+      this._undo = this._undo || []; this._redo = []; this._lastCap = this._lastCap || {};
+      var key = t.ptable + ':' + t.pid, now = Date.now();
+      if (this._lastCap[key] && now - this._lastCap[key] < 1500) { this._lastCap[key] = now; this.updateUndoButtons(); return Promise.resolve(); }
+      this._lastCap[key] = now;
+      var self = this;
+      return this.rawApi('/undo/capture', 'POST', t).then(function (d) {
+        if (d && d.id) { self._undo.push({ id: d.id, pid: t.pid, ptable: t.ptable }); if (self._undo.length > 100) self._undo.shift(); }
+        self.updateUndoButtons();
+      }, function () { /* undo unavailable — never block the edit */ });
+    }
+
+    // Undo (dir = 'undo') or redo ('redo'): swap the container with the stored
+    // snapshot; the server returns the id of the replaced state for the
+    // opposite stack.
+    undoStep(dir) {
+      var from = dir === 'redo' ? (this._redo || []) : (this._undo || []);
+      if (!from.length || this._undoBusy) return;
+      var e = from.pop();
+      var self = this;
+      this._undoBusy = true; this._lastCap = {};
+      this.updateUndoButtons();
+      this.rawApi('/undo/' + e.id + '/apply', 'POST', {}).then(function (d) {
+        var to = dir === 'redo' ? (self._undo = self._undo || []) : (self._redo = self._redo || []);
+        if (d && d.back) to.push({ id: d.back, pid: e.pid, ptable: e.ptable });
+        self.toast(tr(dir === 'redo' ? 'Wiederholt.' : 'Rückgängig gemacht.'));
+        return self.loadContent().then(function () { if (self.active && self.active.scope) self.renderInspector(); });
+      }, function (err) { self.fail(err); }).then(function () { self._undoBusy = false; self.updateUndoButtons(); });
+    }
+
+    updateUndoButtons() {
+      var u = document.getElementById('draggo-undo'), r = document.getElementById('draggo-redo');
+      if (u) u.disabled = !(this._undo && this._undo.length) || !!this._undoBusy;
+      if (r) r.disabled = !(this._redo && this._redo.length) || !!this._undoBusy;
+    }
+
+    rawApi(path, method, body) {
       // X-Requested-With marks every call as an AJAX request → Contao's
       // RequestTokenListener skips its own token check (it only validates
       // non-XHR simple-CORS POSTs), leaving CSRF to Draggo's assertCsrf. Without
@@ -677,8 +1112,8 @@
           if (j && j.error && j.error.message) msg = j.error.message;
           reject({ error: { message: msg || ('HTTP ' + xhr.status) } });
         });
-        xhr.addEventListener('error', function () { reject({ error: { message: 'Netzwerkfehler' } }); });
-        xhr.addEventListener('abort', function () { reject({ error: { message: 'Abgebrochen', aborted: true } }); });
+        xhr.addEventListener('error', function () { reject({ error: { message: tr('Netzwerkfehler') } }); });
+        xhr.addEventListener('abort', function () { reject({ error: { message: tr('Abgebrochen'), aborted: true } }); });
         xhr.send(fd);
       });
     }
@@ -700,7 +1135,7 @@
       this._flushSave();
       if (this.mode === 'unit') {
         return this.api('/unit/' + this.containerId + '/elements').then(function (d) {
-          self.renderSections([{ id: self.containerId, kind: 'unit', title: 'Einheit', inColumn: '', layout: d.layout || {}, elements: d.elements || [] }]);
+          self.renderSections([{ id: self.containerId, kind: 'unit', title: tr('Einheit'), inColumn: '', layout: d.layout || {}, elements: d.elements || [] }]);
         });
       }
       return this.api('/page/' + this.containerId + '/elements').then(function (d) {
@@ -715,7 +1150,7 @@
 
     loadFiles() {
       var self = this;
-      return this.api('/files').then(function (d) { self._files = d.files || []; self._dirs = d.dirs || []; }, function () { self._files = []; self._dirs = []; });
+      return this.api('/files').then(function (d) { self._files = d.files || []; self._dirs = d.dirs || []; self._publicDirs = d.publicDirs || []; }, function () { self._files = []; self._dirs = []; self._publicDirs = []; });
     }
 
     loadTokens() {
@@ -727,6 +1162,19 @@
     // Tokens of one type (for control dropdowns).
     tokensOfType(type) {
       return (this._tokens || []).filter(function (t) { return t.type === type; });
+    }
+
+    // Container-width token → {label, width} for the current canvas viewport
+    // ("desktop|tablet|mobile"; empty tablet/mobile inherit the larger one).
+    // Computed here because the canvas switches viewport without @media.
+    containerTok(slug) {
+      var t = (this._tokens || []).find(function (x) { return x.type === 'container' && x.token === slug; });
+      if (!t) return null;
+      var p = String(t.value || '').split('|');
+      var w = p[0] || '1140px';
+      if (this.vw === 'tablet' || this.vw === 'mobile') w = p[1] || w;
+      if (this.vw === 'mobile') w = p[2] || w;
+      return { label: t.label || t.token, width: w };
     }
 
     // Re-apply the globals CSS (token :root vars + canvas default styles) live,
@@ -757,8 +1205,8 @@
         return;
       }
 
-      var typeLabels = { color: 'Farben', space: 'Abstände', font: 'Schriften', radius: 'Eckenradius', shadow: 'Schatten' };
-      var typeLabel1 = { color: 'Farbe', space: 'Abstand', font: 'Schrift', radius: 'Eckenradius', shadow: 'Schatten' };
+      var typeLabels = { color: 'Farben', space: 'Abstände', font: 'Schriften', radius: 'Eckenradius', shadow: 'Schatten', container: 'Containerbreiten' };
+      var typeLabel1 = { color: 'Farbe', space: 'Abstand', font: 'Schrift', radius: 'Eckenradius', shadow: 'Schatten', container: 'Containerbreite' };
       var examples = { color: '#0a66ff', space: '1.5rem', font: 'Arial, sans-serif', radius: '8px', shadow: '0 4px 12px rgba(0,0,0,.15)' };
 
       var h = document.createElement('h2'); h.textContent = tr('Design-Werte'); el.appendChild(h);
@@ -772,7 +1220,7 @@
         var none = document.createElement('p'); none.className = 'draggo-hint'; none.style.fontStyle = 'italic';
         none.textContent = tr('Noch keine Werte angelegt.'); el.appendChild(none);
       }
-      ['color', 'space', 'font', 'radius', 'shadow'].forEach(function (tp) {
+      ['color', 'space', 'font', 'radius', 'shadow', 'container'].forEach(function (tp) {
         var items = self.tokensOfType(tp);
         if (!items.length) return;
         var sec = document.createElement('div'); sec.className = 'draggo-tok-group';
@@ -781,7 +1229,27 @@
           var row = document.createElement('div'); row.className = 'draggo-tok';
           if (tp === 'color') { var sw = document.createElement('span'); sw.className = 'draggo-tok-sw'; sw.style.background = t.value; row.appendChild(sw); }
           var nm = document.createElement('span'); nm.className = 'draggo-tok-name'; nm.textContent = t.label || t.token; row.appendChild(nm);
-          var vl = document.createElement('span'); vl.className = 'draggo-tok-val'; vl.textContent = t.value; row.appendChild(vl);
+          var vl = document.createElement('span'); vl.className = 'draggo-tok-val'; vl.textContent = t.value;
+          if (tp === 'container') {
+            // Desktop / tablet / mobile widths, editable in place.
+            vl.textContent = '';
+            vl.className += ' draggo-tok-cw';
+            var parts = String(t.value || '').split('|');
+            var ins = ['Desktop', 'Tablet', 'Mobil'].map(function (lbl, i) {
+              var inp = document.createElement('input'); inp.type = 'text'; inp.value = parts[i] || '';
+              inp.placeholder = i ? tr('wie oben') : '1140px'; inp.title = tr(lbl);
+              vl.appendChild(inp); return inp;
+            });
+            ins.forEach(function (inp) {
+              inp.addEventListener('change', function () {
+                var v = ins.map(function (x) { return x.value.trim(); }).join('|');
+                self.api('/tokens', 'POST', { id: t.id, type: t.type, token: t.token, label: t.label, value: v }).then(function (res) {
+                  self.applyGlobalsCss(res && res.css); self.loadTokens().then(function () { if (self._sections) self.renderSections(self._sections); });
+                }, function (e) { self.fail(e); });
+              });
+            });
+          }
+          row.appendChild(vl);
           // Dark-mode value picker (colour tokens only). Empty/= light means
           // "same in dark"; setting a different colour drives [data-draggo-theme].
           if (tp === 'color') {
@@ -796,8 +1264,10 @@
           }
           var del = document.createElement('button'); del.type = 'button'; del.className = 'draggo-tok-del'; del.title = tr('Löschen'); del.textContent = '✕';
           del.addEventListener('click', function () {
-            if (!window.confirm('„' + (t.label || t.token) + '" ' + tr('löschen?'))) return;
-            self.api('/tokens/' + t.id, 'DELETE', {}).then(function (res) { self.applyGlobalsCss(res && res.css); self.loadTokens().then(function () { self.renderGlobals(); }); }, function (e) { self.fail(e); });
+            dgConfirm('„' + (t.label || t.token) + '" ' + tr('löschen?')).then(function (ok) {
+              if (!ok) return;
+              self.api('/tokens/' + t.id, 'DELETE', {}).then(function (res) { self.applyGlobalsCss(res && res.css); self.loadTokens().then(function () { self.renderGlobals(); }); }, function (e) { self.fail(e); });
+            });
           });
           row.appendChild(del); sec.appendChild(row);
         });
@@ -814,7 +1284,7 @@
       };
 
       var tsel = document.createElement('select'); tsel.className = 'draggo-ins-select';
-      ['color', 'space', 'font', 'radius', 'shadow'].forEach(function (tp) { var o = document.createElement('option'); o.value = tp; o.textContent = tr(typeLabel1[tp]); tsel.appendChild(o); });
+      ['color', 'space', 'font', 'radius', 'shadow', 'container'].forEach(function (tp) { var o = document.createElement('option'); o.value = tp; o.textContent = tr(typeLabel1[tp]); tsel.appendChild(o); });
       mkRow(tr('Art'), tsel);
 
       var nameI = document.createElement('input'); nameI.type = 'text'; nameI.placeholder = tr('z. B. Primärfarbe');
@@ -822,11 +1292,25 @@
 
       var valHost = document.createElement('div'); valHost.className = 'draggo-tok-valhost';
       mkRow(tr('Wert'), valHost);
-      var valColor, valText;
+      var valColor, valText, valCw;
       var renderVal = function () {
         valHost.innerHTML = '';
+        valHost.classList.remove('draggo-tok-cw');
+        valCw = null;
         if (tsel.value === 'color') {
           valColor = document.createElement('input'); valColor.type = 'color'; valColor.value = '#0a66ff'; valHost.appendChild(valColor); valText = null;
+        } else if (tsel.value === 'container') {
+          valColor = null; valText = null;
+          valHost.classList.add('draggo-tok-cw');
+          valCw = [['Desktop', '1140px'], ['Tablet', '960px'], ['Mobil', '100%']].map(function (d) {
+            var lab = document.createElement('label'); lab.className = 'draggo-tok-cwf';
+            var sp = document.createElement('span'); sp.textContent = tr(d[0]); lab.appendChild(sp);
+            var inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = d[1]; lab.appendChild(inp);
+            valHost.appendChild(lab); return inp;
+          });
+          var hn = document.createElement('p'); hn.className = 'draggo-hint';
+          hn.textContent = tr('Maximale Inhaltsbreite je Bildschirm (px, %, rem, vw). Tablet/Mobil leer = wie darüber. Danach bei Containern und Reihen unter „Breite" auswählbar.');
+          valHost.appendChild(hn);
         } else {
           valText = document.createElement('input'); valText.type = 'text'; valText.placeholder = tr('z. B.') + ' ' + examples[tsel.value]; valHost.appendChild(valText); valColor = null;
         }
@@ -837,6 +1321,7 @@
       add.addEventListener('click', function () {
         var name = nameI.value.trim();
         var value = valColor ? valColor.value : (valText ? valText.value.trim() : '');
+        if (valCw) value = valCw[0].value.trim() ? valCw.map(function (x) { return x.value.trim(); }).join('|') : '';
         if (!name || !value) { window.alert(tr('Bitte Name und Wert angeben.')); return; }
         // token slug derived from name on the server; keep the name as label.
         self.api('/tokens', 'POST', { type: tsel.value, token: name, label: name, value: value }).then(function (res) {
@@ -848,7 +1333,15 @@
       el.appendChild(form);
 
       // ── Global default styles (body / headings / links), per breakpoint ──
-      var def = JSON.parse(JSON.stringify(this._defaults || {}));
+      // Deep-copy as plain objects: PHP serialises an empty map as [] — an
+      // array here would silently drop def.body etc. on JSON.stringify.
+      var toObj = function (o) {
+        var out = {};
+        if (!o || typeof o !== 'object') return out;
+        Object.keys(o).forEach(function (k) { var v = o[k]; out[k] = (v && typeof v === 'object') ? toObj(v) : v; });
+        return out;
+      };
+      var def = toObj(this._defaults);
       var colorTokG = this.tokensOfType('color'); // palette / global colours
       var defBp = 'desktop';
       var ensureG = function (bp, group) {
@@ -929,7 +1422,7 @@
           sel(tag, 'textTransform', 'Groß/Klein', TFORM);
         });
 
-        sub('Links');
+        sub('Verlinkungen');
         col('link', 'color', 'Farbe');
         col('link', 'hoverColor', 'Hover-Farbe');
         sel('link', 'fontWeight', 'Gewicht', WEIGHTS);
@@ -992,8 +1485,8 @@
     // ── Mutations ────────────────────────────────────────────────
     fail(err) {
       console.error('Draggo API error', err);
-      var m = (err && err.error && (err.error.message || err.error.code)) || (err && err.message) || 'unbekannter Fehler';
-      window.alert('Aktion fehlgeschlagen: ' + m);
+      var m = (err && err.error && (err.error.message || err.error.code)) || (err && err.message) || tr('unbekannter Fehler');
+      window.alert(tr('Aktion fehlgeschlagen:') + ' ' + m);
     }
     reload() { return this.loadContent(); }
 
@@ -1028,7 +1521,10 @@
 
     createContainerAt(after) {
       return this.api('/page/' + this.containerId + '/article', 'POST', { title: 'Container', after: after })
-        .then(() => this.loadContent(), (e) => this.fail(e));
+        .then((res) => {
+          if (res && res.id) this.active = { sectionId: res.id, after: null };
+          return this.loadContent();
+        }, (e) => this.fail(e));
     }
 
     deleteContainer(articleId) {
@@ -1038,16 +1534,33 @@
       }, (e) => this.fail(e));
     }
 
-    duplicateContainer(articleId) {
+    duplicateContainer(articleId, title) {
+      // Duplicate also copies to the clipboard: users expect "duplicate, then
+      // paste on another page" to work (the copy icon is easy to miss).
+      this.copyContainer(articleId, title);
       return this.api('/article/' + articleId + '/duplicate', 'POST', {})
-        .then(() => { this.toast(tr('Container dupliziert.')); return this.loadContent(); }, (e) => this.fail(e));
+        .then(() => { this.toast(tr('Container dupliziert – auch auf anderen Seiten einfügbar.')); return this.loadContent(); }, (e) => this.fail(e));
     }
 
     copyContainer(articleId, title) {
       try {
-        localStorage.setItem('draggo_clip_container', JSON.stringify({ source: articleId, label: title || 'Container' }));
-        this.toast(tr('Container kopiert.'));
+        // Remember a readable snippet (first text of the container) + page, so
+        // the paste button/confirm can show WHAT is on the clipboard — copy and
+        // paste icons sit side by side and were easy to mix up.
+        var secEl = document.querySelector('.draggo-section[data-section="' + articleId + '"]');
+        var snippet = secEl ? Array.prototype.map.call(secEl.querySelectorAll('.draggo-item-preview'), function (p) { return p.innerText; }).join(' ').replace(/\s+/g, ' ').trim().slice(0, 70) : '';
+        var pageSel = document.querySelector('#draggo-page-switch');
+        var pageName = pageSel && pageSel.selectedOptions && pageSel.selectedOptions[0] ? pageSel.selectedOptions[0].textContent.trim() : '';
+        localStorage.setItem('draggo_clip_container', JSON.stringify({ source: articleId, label: title || 'Container', snippet: snippet, page: pageName }));
+        this.toast(tr('Container kopiert.') + (snippet ? ' ' + quo(snippet.slice(0, 40) + '…') : ''));
       } catch (e) { this.toast('Kopieren fehlgeschlagen.'); }
+    }
+
+    /** Human description of the container on the clipboard (tooltips/confirm). */
+    containerClipLabel() {
+      var clip = this.containerClipboard();
+      if (!clip || !clip.source) return '';
+      return '#' + clip.source + (clip.page ? ' · ' + clip.page : '') + (clip.snippet ? ' — „' + clip.snippet + '…"' : ' — ' + (clip.label || 'Container'));
     }
 
     containerClipboard() {
@@ -1058,10 +1571,13 @@
     pasteContainer(after) {
       var clip = this.containerClipboard();
       if (!clip || !clip.source) { window.alert(tr('Kein Container in der Zwischenablage. Erst einen Container kopieren.')); return; }
-      var body = { source: clip.source };
-      if (after != null) body.after = after;
-      return this.api('/page/' + this.containerId + '/paste-container', 'POST', body)
-        .then(() => { this.toast(tr('Container eingefügt.')); return this.loadContent(); }, (e) => this.fail(e));
+      return dgConfirm(tr('Diesen kopierten Container einfügen?') + '\n\n' + this.containerClipLabel()).then((ok) => {
+        if (!ok) return;
+        var body = { source: clip.source };
+        if (after != null) body.after = after;
+        return this.api('/page/' + this.containerId + '/paste-container', 'POST', body)
+          .then(() => { this.toast(tr('Container eingefügt.')); return this.loadContent(); }, (e) => this.fail(e));
+      });
     }
 
     createElement(section, type, after, blocktype) {
@@ -1076,13 +1592,12 @@
     }
 
     addStructure(section, preset, after) {
-      var custom = null;
-      if (preset === 'custom') {
-        custom = window.prompt('Spaltenbreiten 1–12 (Summe 12), z. B. 6,6 · 4,4,4 · 3,6,3 · 8,4:', '6,6');
-        if (!custom) return Promise.resolve();
-      }
-      return this.api(this.prefix(section) + '/structure', 'POST', { preset: preset, custom: custom, after: after })
+      var send = (custom) => this.api(this.prefix(section) + '/structure', 'POST', { preset: preset, custom: custom, after: after })
         .then(() => this.loadContent(), (e) => this.fail(e));
+      if (preset === 'custom') {
+        return dgPrompt(tr('Spaltenbreiten 1–12 (Summe 12), z. B. 6,6 · 4,4,4 · 3,6,3 · 8,4:'), '6,6').then((custom) => (custom ? send(custom) : undefined));
+      }
+      return send(null);
     }
 
     deleteElement(id) {
@@ -1109,7 +1624,7 @@
       try {
         localStorage.setItem('draggo_clip', JSON.stringify({ source: id, label: label || 'Element' }));
         this.reflectClipboard();
-        this.toast('Kopiert: ' + (label || 'Element'));
+        this.toast(tr('Kopiert:') + ' ' + (label || tr('Element')));
       } catch (e) { this.toast('Kopieren fehlgeschlagen.'); }
     }
 
@@ -1127,7 +1642,7 @@
     /** Paste the clipboard element into the column of $node, after $afterId. */
     pasteAfter(node, afterId) {
       var clip = this.clipboard();
-      if (!clip || !clip.source) { window.alert('Zwischenablage ist leer. Erst ein Element kopieren.'); return; }
+      if (!clip || !clip.source) { window.alert(tr('Zwischenablage ist leer. Erst ein Element kopieren.')); return; }
       var base;
       if (this.mode === 'unit') {
         base = '/unit/' + this.containerId;
@@ -1144,7 +1659,7 @@
     toast(msg) {
       var t = document.createElement('div');
       t.className = 'draggo-toast';
-      t.textContent = msg;
+      t.textContent = tr(msg);
       document.body.appendChild(t);
       setTimeout(function () { t.classList.add('is-out'); }, 1400);
       setTimeout(function () { t.remove(); }, 1900);
@@ -1169,7 +1684,7 @@
       add('fas fa-copy', tr('Kopieren'), function () { self.copyToClipboard(elm.id, self.labels[elm.type] || elm.type); });
       add('fas fa-paste', tr('Einfügen') + (clip ? ' (' + (clip.label || 'Element') + ')' : ''), function () { self.pasteAfter(node, elm.id); }, !clip);
       add('fas fa-save', tr('Als Komponente speichern'), function () { self.saveAsComponent(elm); });
-      add('fas fa-trash', tr('Löschen'), function () { if (window.confirm(tr('Element löschen?'))) self.deleteElement(elm.id); });
+      add('fas fa-trash', tr('Löschen'), function () { dgConfirm(tr('Element löschen?')).then(function (ok) { if (ok) self.deleteElement(elm.id); }); });
       menu.style.left = x + 'px';
       menu.style.top = y + 'px';
       document.body.appendChild(menu);
@@ -1196,7 +1711,7 @@
 
     insertComponent(componentId) {
       var s = this.activeSection();
-      if (!s) { window.alert('Bitte zuerst eine Spalte oder Sektion anklicken (oder die Komponente in eine Spalte ziehen).'); return; }
+      if (!s) { window.alert(tr('Bitte zuerst eine Spalte oder Sektion anklicken (oder die Komponente in eine Spalte ziehen).')); return; }
       return this.insertComponentInto(componentId, s, this.active && this.active.after != null ? this.active.after : null);
     }
 
@@ -1219,7 +1734,7 @@
       }
       // Unit mode (header/footer): no containers → insert the tree into the unit.
       var s = this.activeSection() || (this._sections && this._sections[0]);
-      if (!s) { window.alert('Bitte zuerst einen Bereich anklicken.'); return; }
+      if (!s) { window.alert(tr('Bitte zuerst einen Bereich anklicken.')); return; }
       return this.insertTemplateInto(key, s, this.active && this.active.after != null ? this.active.after : null);
     }
 
@@ -1232,15 +1747,18 @@
     }
 
     saveAsComponent(elm) {
-      var title = window.prompt('Name der Komponente:', this.labels[elm.type] || elm.label || elm.type);
-      if (title === null) return;
-      return this.api('/element/' + elm.id + '/save-component', 'POST', { title: title, category: '' })
-        .then(() => { this.toast('Als Komponente gespeichert.'); return this.loadComponents(); }, (e) => this.fail(e));
+      return dgPrompt(tr('Name der Komponente:'), this.labels[elm.type] || elm.label || elm.type).then((title) => {
+        if (title === null) return;
+        return this.api('/element/' + elm.id + '/save-component', 'POST', { title: title, category: '' })
+          .then(() => { this.toast('Als Komponente gespeichert.'); return this.loadComponents(); }, (e) => this.fail(e));
+      });
     }
 
     deleteComponent(id) {
-      if (!window.confirm('Komponente aus der Bibliothek löschen?')) return;
-      return this.api('/component/' + id, 'DELETE', {}).then(() => this.loadComponents(), (e) => this.fail(e));
+      return dgConfirm(tr('Komponente aus der Bibliothek löschen?')).then((ok) => {
+        if (!ok) return;
+        return this.api('/component/' + id, 'DELETE', {}).then(() => this.loadComponents(), (e) => this.fail(e));
+      });
     }
 
     /** Persist the full element order of a section straight from the DOM. */
@@ -1261,17 +1779,17 @@
 
     clickAdd(type, blocktype) {
       var s = this.activeSection();
-      if (!s) { window.alert('Bitte zuerst eine Spalte oder Sektion anklicken.'); return; }
+      if (!s) { window.alert(tr('Bitte zuerst eine Spalte oder Sektion anklicken.')); return; }
       this.createElement(s, type, this.active.after, blocktype || null);
     }
 
     clickStructure(preset) {
       var s = this.activeSection() || (this._sections && this._sections[0]);
-      if (!s) { window.alert('Bitte zuerst einen Container anlegen.'); return; }
+      if (!s) { window.alert(tr('Bitte zuerst einen Container anlegen.')); return; }
       this.addStructure(s, preset, this.active ? this.active.after : null);
     }
 
-    warn() { window.alert('Bitte zuerst eine Spalte oder Sektion anklicken.'); }
+    warn() { window.alert(tr('Bitte zuerst eine Spalte oder Sektion anklicken.')); }
 
     // ── Chrome + palette ─────────────────────────────────────────
     renderChrome() {
@@ -1289,13 +1807,19 @@
           '<div class="draggo-pane" id="draggo-pane-tree" hidden></div>' +
           '<div class="draggo-pane" id="draggo-pane-ki" hidden></div>' +
           '<div class="draggo-pane" id="draggo-pane-help" hidden></div>' +
+          '<div class="draggo-pane" id="draggo-pane-history" hidden></div>' +
+          '<div class="draggo-pane" id="draggo-pane-headers" hidden></div>' +
           '<div class="draggo-pane" id="draggo-pane-element" hidden></div>' +
         '</aside>' +
         '<main class="draggo-main">' +
         '<div class="draggo-toolbar">' +
           '<button type="button" id="draggo-side-toggle" title="Leiste einklappen" aria-label="Leiste einklappen"><i class="fas fa-angle-double-left" aria-hidden="true"></i></button>' +
+          '<span class="draggo-undo">' +
+            '<button type="button" id="draggo-undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig" disabled><i class="fas fa-undo" aria-hidden="true"></i></button>' +
+            '<button type="button" id="draggo-redo" title="Wiederholen (Strg+Umschalt+Z)" aria-label="Wiederholen" disabled><i class="fas fa-redo" aria-hidden="true"></i></button>' +
+          '</span>' +
           (this.mode === 'page' ? '<select id="draggo-page-switch" class="draggo-page-switch" title="Seite im selben Site-Root wechseln" aria-label="Seite wechseln"></select>' : '') +
-          (this.mode === 'page' ? '<button id="draggo-add-container"><i class="fas fa-plus" aria-hidden="true"></i> Container am Ende</button>' : '') +
+          (this.mode === 'page' ? '<button id="draggo-add-container" title="Container am Ende"><i class="fas fa-plus" aria-hidden="true"></i> <span class="draggo-tb-lbl">Container am Ende</span></button>' : '') +
           '<span class="draggo-vp">' +
             '<button type="button" data-vw="full" title="Desktop" aria-label="Desktop"><i class="draggo-fa fas fa-desktop"></i></button>' +
             '<button type="button" data-vw="tablet" title="Tablet" aria-label="Tablet"><i class="draggo-fa fas fa-tablet-alt"></i></button>' +
@@ -1303,11 +1827,13 @@
           '</span>' +
           '<span class="draggo-vp-label" id="draggo-vp-label">Desktop</span>' +
           '<span class="draggo-tools">' +
-            (this.mode === 'page' && this.previewUrl ? '<a id="draggo-preview" class="draggo-preview-btn" target="_blank" rel="noopener noreferrer" title="Live-Vorschau in neuem Tab"><i class="fas fa-eye" aria-hidden="true"></i> Vorschau</a>' : '') +
-            '<button type="button" data-tab="tree" title="Struktur-Baum"><i class="fas fa-stream" aria-hidden="true"></i> Baum</button>' +
-            '<button type="button" data-tab="ki" title="KI-Element-Generator"><i class="fas fa-robot" aria-hidden="true"></i> KI</button>' +
+            (this.mode === 'page' && this.previewUrl ? '<a id="draggo-preview" class="draggo-preview-btn" target="_blank" rel="noopener noreferrer" title="Live-Vorschau in neuem Tab"><i class="fas fa-eye" aria-hidden="true"></i> <span class="draggo-tb-lbl">Vorschau</span></a>' : '') +
+            (this.mode === 'unit' ? '<button type="button" data-tab="headers" id="draggo-headers-btn" title="Fertiges Header-Layout wählen" hidden><i class="fas fa-columns" aria-hidden="true"></i> <span class="draggo-tb-lbl">Header-Layout</span></button>' : '') +
+            '<button type="button" data-tab="history" title="Wiederherstellungspunkte"><i class="fas fa-history" aria-hidden="true"></i> <span class="draggo-tb-lbl">Historie</span></button>' +
+            '<button type="button" data-tab="tree" title="Struktur-Baum"><i class="fas fa-stream" aria-hidden="true"></i> <span class="draggo-tb-lbl">Baum</span></button>' +
+            '<button type="button" data-tab="ki" title="KI-Element-Generator"><i class="fas fa-robot" aria-hidden="true"></i> <span class="draggo-tb-lbl">KI</span></button>' +
             '<button type="button" id="draggo-theme-toggle" title="Hell / Dunkel / Automatisch"><i class="fas fa-adjust" aria-hidden="true"></i></button>' +
-            '<button type="button" data-tab="help" title="Hilfe &amp; Doku"><i class="fas fa-question-circle" aria-hidden="true"></i> Hilfe</button>' +
+            '<button type="button" data-tab="help" title="Hilfe &amp; Doku"><i class="fas fa-question-circle" aria-hidden="true"></i> <span class="draggo-tb-lbl">Hilfe</span></button>' +
           '</span>' +
         '</div>' +
         '<div class="draggo-canvas-wrap"><div class="draggo-canvas" id="draggo-canvas"></div></div></main>';
@@ -1316,6 +1842,23 @@
       this.root.querySelectorAll('[data-tab]').forEach((b) => {
         b.addEventListener('click', () => this.switchTab(b.dataset.tab));
       });
+
+      // Undo / Redo buttons + shortcuts (not while typing — the field's own
+      // text undo applies there).
+      var undoBtn = document.getElementById('draggo-undo'), redoBtn = document.getElementById('draggo-redo');
+      if (undoBtn) undoBtn.addEventListener('click', () => this.undoStep('undo'));
+      if (redoBtn) redoBtn.addEventListener('click', () => this.undoStep('redo'));
+      if (!this._undoKeys) {
+        this._undoKeys = true;
+        document.addEventListener('keydown', (e) => {
+          if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+          var t = e.target;
+          if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+          var k = (e.key || '').toLowerCase();
+          if (k === 'z' && !e.shiftKey) { e.preventDefault(); this.undoStep('undo'); }
+          else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); this.undoStep('redo'); }
+        });
+      }
 
       var addBtn = document.getElementById('draggo-add-container');
       if (addBtn) {
@@ -1421,7 +1964,7 @@
 
     switchTab(name) {
       this.root.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('is-on', b.dataset.tab === name));
-      ['content', 'layout', 'globals', 'tree', 'ki', 'help', 'element'].forEach(function (n) {
+      ['content', 'layout', 'globals', 'tree', 'ki', 'help', 'history', 'headers', 'element'].forEach(function (n) {
         var p = document.getElementById('draggo-pane-' + n);
         if (p) p.hidden = n !== name;
       });
@@ -1429,6 +1972,49 @@
       if (name === 'ki') this.renderKi();
       if (name === 'tree') this.renderOutline();
       if (name === 'help') this.renderHelp();
+      if (name === 'history') this.renderHistoryPanel();
+      if (name === 'headers') this.renderHeaderLayouts();
+    }
+
+    // ── Header layout picker (header units) ──────────────────────────
+    // Ready-made arrangements of logo / menu / button (+ social, search,
+    // top bar). The server reuses the header's own parts and styles and
+    // takes a restore point first; Ctrl+Z also works (undo capture).
+    renderHeaderLayouts() {
+      var self = this;
+      var el = document.getElementById('draggo-pane-headers');
+      if (!el) return;
+      var list = this._headerLayouts || [];
+      var groups = [];
+      list.forEach(function (it) {
+        var g = groups.find(function (x) { return x.name === it.group; });
+        if (!g) { g = { name: it.group, items: [] }; groups.push(g); }
+        g.items.push(it);
+      });
+      el.innerHTML = '<h2>' + esc(tr('Header-Layout')) + '</h2>' +
+        '<p class="draggo-hint">' + esc(tr('Ordnet Logo, Menü und Button neu an. Ihr Logo, Menü, Button-Text und alle Stile bleiben erhalten. Vorher wird automatisch ein Wiederherstellungspunkt gesetzt.')) + '</p>' +
+        (groups.length ? groups.map(function (g) {
+          return '<div class="draggo-hl-group"><h3>' + esc(g.name) + '</h3><div class="draggo-hl-grid">' +
+            g.items.map(function (it) {
+              return '<button type="button" class="draggo-hl-card' + (self._headerLayoutCurrent === it.key ? ' is-on' : '') + '" data-hl="' + esc(it.key) + '" title="' + esc(it.label) + '">' +
+                '<span class="draggo-hl-thumb">' + it.svg + '</span><span class="draggo-hl-label">' + esc(it.label) + '</span></button>';
+            }).join('') + '</div></div>';
+        }).join('') : '<span class="draggo-hint">' + esc(tr('Lädt …')) + '</span>');
+      el.querySelectorAll('[data-hl]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var it = list.find(function (x) { return x.key === b.dataset.hl; });
+          if (!it) return;
+          dgConfirm(tr('Header auf dieses Layout umstellen?') + '\n\n„' + it.label + '"\n\n' + tr('Teile, die das neue Layout nicht verwendet, werden entfernt (über die Historie wiederherstellbar).')).then(function (ok) {
+            if (!ok) return;
+            b.disabled = true;
+            self.api('/unit/' + self.containerId + '/header-layout', 'POST', { layout: it.key }).then(function () {
+              self._headerLayoutCurrent = it.key;
+              self.toast(tr('Header-Layout übernommen.'));
+              return self.loadContent();
+            }, function (e) { self.fail(e); }).then(function () { self.renderHeaderLayouts(); });
+          });
+        });
+      });
     }
 
     // ── Help: searchable docs + grounded chatbot ─────────────────────
@@ -1471,7 +2057,17 @@
       if (self._helpDocs) { renderDocs(''); }
       else {
         self.api('/docs', 'GET').then(function (d) {
-          self._helpDocs = d.sections || [];
+          self._helpDocs = (d.sections || []).map(function (s) {
+            if (DRAGGO_LANG === 'de') return s;
+            // The element reference lists field/style labels and palette groups
+            // straight from PHP (German source strings) — map each through the
+            // editor dictionary, the same way the inspector shows them.
+            var body = String(s.body || '').replace(/^((?:Content fields|Style options): )(.*?)\.?$/gm, function (m0, head, list) {
+              return head + list.split(', ').map(function (x) { return tr(x); }).join(', ') + '.';
+            });
+            var cat = String(s.cat || '').replace(/^(Element · )(.+)$/, function (m0, head, g) { return head + tr(g); });
+            return Object.assign({}, s, { body: body, cat: cat });
+          });
           self._helpChatReady = !!d.chatReady;
           if (!self._helpChatReady) { q.placeholder = 'KI nicht konfiguriert — Doku oben durchsuchbar.'; q.disabled = true; send.disabled = true; }
           renderDocs('');
@@ -1482,7 +2078,7 @@
         log.innerHTML = self._helpChat.map(function (m) {
           var cls = m.role === 'user' ? 'user' : (m.role === 'error' ? 'err' : 'bot');
           var body = esc(m.content).replace(/\n/g, '<br>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-          var src = (m.sources && m.sources.length) ? '<div class="draggo-help-src">Quellen: ' + m.sources.map(esc).join(', ') + '</div>' : '';
+          var src = (m.sources && m.sources.length) ? '<div class="draggo-help-src">' + tr('Quellen:') + ' ' + m.sources.map(esc).join(', ') + '</div>' : '';
           return '<div class="draggo-help-msg draggo-help-' + cls + '">' + body + src + '</div>';
         }).join('') + (self._helpBusy ? '<div class="draggo-help-msg draggo-help-bot draggo-help-typing">…</div>' : '');
         log.scrollTop = log.scrollHeight;
@@ -1500,7 +2096,7 @@
             renderLog();
           }, function (e) {
             self._helpBusy = false;
-            self._helpChat.push({ role: 'error', content: 'Fehler: ' + ((e && e.error && e.error.message) || 'Anfrage fehlgeschlagen') });
+            self._helpChat.push({ role: 'error', content: tr('Fehler:') + ' ' + ((e && e.error && e.error.message) || tr('Anfrage fehlgeschlagen')) });
             renderLog();
           });
       };
@@ -1545,13 +2141,13 @@
         return;
       }
       if (!this._kiReady) {
-        el.innerHTML = h + '<p class="draggo-hint">KI ist nicht konfiguriert. Trage deinen Claude-API-Schlüssel im Backend unter <strong>Draggo → Einstellungen</strong> ein.</p>';
+        el.innerHTML = h + '<p class="draggo-hint">' + tr('KI ist nicht konfiguriert. Trage deinen Claude-API-Schlüssel im Backend unter <strong>Draggo → Einstellungen</strong> ein.') + '</p>';
         return;
       }
       // Toolbar: new element + edit-mode banner.
       h += '<div class="draggo-ki-bar"><button type="button" id="draggo-ki-new"><i class="fas fa-plus" aria-hidden="true"></i> Neues Element</button>';
       if (this._kiEditType) {
-        h += '<span class="draggo-ki-editing"><i class="fas fa-pen" aria-hidden="true"></i> Bearbeite: ' + esc(this._kiEditLabel || this._kiEditType) + '</span>';
+        h += '<span class="draggo-ki-editing"><i class="fas fa-pen" aria-hidden="true"></i> ' + tr('Bearbeite:') + ' ' + esc(this._kiEditLabel || this._kiEditType) + '</span>';
       }
       h += '</div>';
       // Whole page from a brief (page mode only).
@@ -1568,7 +2164,7 @@
       }
       h += '<div class="draggo-ki-log" id="draggo-ki-log"></div>';
       if (this._kiSpec) {
-        h += '<div class="draggo-ki-preview"><div class="draggo-ki-preview-head">Vorschau: ' + esc(this._kiSpec.label || '') + '</div>' +
+        h += '<div class="draggo-ki-preview"><div class="draggo-ki-preview-head">' + tr('Vorschau:') + ' ' + esc(this._kiSpec.label || '') + '</div>' +
           '<div class="draggo-ki-preview-body">' + (this._kiPreviewHtml || '') + '</div>' +
           '<div class="draggo-ki-actions"><button type="button" id="draggo-ki-commit" class="draggo-file-pick"' + (this._kiBusy ? ' disabled' : '') + '>' + (this._kiBusy ? 'Speichert …' : '<i class="fas fa-check" aria-hidden="true"></i> Übernehmen') + '</button>' +
           '<button type="button" id="draggo-ki-discard"' + (this._kiBusy ? ' disabled' : '') + '>Verwerfen</button></div></div>';
@@ -1618,7 +2214,7 @@
         var t = document.createElement('div');
         t.className = 'draggo-ki-msg draggo-ki-bot draggo-ki-typing';
         t.innerHTML = '<span></span><span></span><span></span>';
-        t.setAttribute('aria-label', 'KI arbeitet …');
+        t.setAttribute('aria-label', tr('KI arbeitet …'));
         log.appendChild(t);
       }
       log.scrollTop = log.scrollHeight;
@@ -1677,7 +2273,7 @@
       var imgs = (this._kiImages || []).slice();
       // Image attached without text → default "rebuild this" prompt.
       if (!text && imgs.length) text = tr('Bau dieses Element/diese Sektion aus dem angehängten Bild nach.');
-      this._kiHistory.push({ role: 'user', content: text + (imgs.length ? ' (Bild ×' + imgs.length + ')' : '') });
+      this._kiHistory.push({ role: 'user', content: text + (imgs.length ? ' (' + tr('Bild') + ' ×' + imgs.length + ')' : '') });
       this._kiImages = [];
       this._kiBusy = true;
       this.renderKi();
@@ -1699,7 +2295,9 @@
         self.renderKi();
       }, function (e) {
         self._kiBusy = false;
-        self._kiHistory.push({ role: 'assistant', content: 'Fehler: ' + ((e && e.message) || e) });
+        // API errors arrive as {error:{message}} — show that text, not "[object Object]".
+        var msg = (e && e.error && e.error.message) || (e && e.message) || (typeof e === 'string' ? e : tr('Anfrage fehlgeschlagen'));
+        self._kiHistory.push({ role: 'assistant', content: tr('Fehler:') + ' ' + msg });
         self.renderKi();
       });
     }
@@ -1762,17 +2360,19 @@
     kiEdit(type, label) {
       this._kiEditType = type; this._kiEditLabel = label || type;
       this._kiSpec = null; this._kiPreviewHtml = '';
-      this._kiHistory = [{ role: 'assistant', content: tr('Bearbeitungsmodus für') + ' „' + (label || type) + '". ' + tr('Was möchtest du ändern? (z. B. eine Option ergänzen, Farben, Layout, Felder)') }];
+      this._kiHistory = [{ role: 'assistant', content: tr('Bearbeitungsmodus für') + ' ' + quo(label || type) + '. ' + tr('Was möchtest du ändern? (z. B. eine Option ergänzen, Farben, Layout, Felder)') }];
       this.renderKi();
     }
 
     kiDeleteType(type) {
-      if (!window.confirm('Diesen KI-Element-Typ löschen? Bereits platzierte Instanzen werden dann nicht mehr gerendert.')) return;
       var self = this;
-      this.api('/agent/type/' + encodeURIComponent(type), 'DELETE', {}).then(function () {
-        if (self._kiEditType === type) { self._kiEditType = null; self._kiEditLabel = null; }
-        return self._refreshKiTypes();
-      }, function (e) { self.fail(e); });
+      dgConfirm(tr('Diesen KI-Element-Typ löschen? Bereits platzierte Instanzen werden dann nicht mehr gerendert.')).then(function (ok) {
+        if (!ok) return;
+        self.api('/agent/type/' + encodeURIComponent(type), 'DELETE', {}).then(function () {
+          if (self._kiEditType === type) { self._kiEditType = null; self._kiEditLabel = null; }
+          return self._refreshKiTypes();
+        }, function (e) { self.fail(e); });
+      });
     }
 
     _refreshKiTypes() {
@@ -1796,30 +2396,88 @@
 
       var load = function () {
         self.api('/article/' + articleId + '/history').then(function (d) {
-          var pts = d.points || [];
-          if (!pts.length) { listEl.innerHTML = '<span class="draggo-hint">Noch keine Punkte.</span>'; return; }
-          listEl.innerHTML = '';
-          pts.forEach(function (p) {
-            var row = document.createElement('div'); row.className = 'draggo-hist-row';
-            row.innerHTML = '<span class="draggo-hist-label">' + esc(p.label) + '<br><small>' + esc(new Date(p.tstamp * 1000).toLocaleString()) + '</small></span>' +
-              '<button type="button" class="draggo-hist-restore" data-id="' + p.id + '">Wiederherstellen</button>';
-            listEl.appendChild(row);
-          });
-          listEl.querySelectorAll('.draggo-hist-restore').forEach(function (b) {
-            b.addEventListener('click', function () {
-              if (!window.confirm(tr('Diesen Stand wiederherstellen? Der aktuelle Stand wird vorher gesichert.'))) return;
-              self.api('/history/' + b.dataset.id + '/restore', 'POST', {}).then(function () { self.toast(tr('Wiederhergestellt.')); self.loadContent(); }, function (e) { self.fail(e); });
-            });
-          });
+          self.renderPointRows(listEl, d.points || [], load);
         }, function () { listEl.innerHTML = '<span class="draggo-hint">Verlauf nicht verfügbar (contao:migrate?).</span>'; });
       };
 
       box.querySelector('[data-hist-save]').addEventListener('click', function () {
-        var label = window.prompt(tr('Name des Wiederherstellungspunkts:'), '');
-        if (label === null) return;
-        self.api('/article/' + articleId + '/history/snapshot', 'POST', { label: label }).then(function () { self.toast(tr('Punkt gesichert.')); if (box.open) load(); else box.open = true; }, function (e) { self.fail(e); });
+        dgPrompt(tr('Name des Wiederherstellungspunkts:'), '').then(function (label) {
+          if (label === null) return;
+          self.api('/article/' + articleId + '/history/snapshot', 'POST', { label: label }).then(function () { self.toast(tr('Punkt gesichert.')); if (box.open) load(); else box.open = true; }, function (e) { self.fail(e); });
+        });
       });
       box.addEventListener('toggle', function () { if (box.open) load(); });
+    }
+
+    /**
+     * Restore-point rows (label, date, "Auto" badge, Restore) into listEl.
+     * onRestored() runs after a successful restore (e.g. reload the list).
+     */
+    renderPointRows(listEl, pts, onRestored) {
+      var self = this;
+      if (!pts.length) { listEl.innerHTML = '<span class="draggo-hint">' + esc(tr('Noch keine Punkte.')) + '</span>'; return; }
+      listEl.innerHTML = '';
+      pts.forEach(function (p) {
+        var row = document.createElement('div'); row.className = 'draggo-hist-row' + (p.auto ? ' is-auto' : '');
+        row.innerHTML = '<span class="draggo-hist-label">' + (p.auto ? '<span class="draggo-hist-badge">Auto</span> ' : '') + esc(p.label) +
+          '<br><small>' + esc(new Date(p.tstamp * 1000).toLocaleString()) + '</small></span>' +
+          '<button type="button" class="draggo-hist-restore" data-id="' + p.id + '">' + esc(tr('Wiederherstellen')) + '</button>';
+        listEl.appendChild(row);
+      });
+      listEl.querySelectorAll('.draggo-hist-restore').forEach(function (b) {
+        b.addEventListener('click', function () {
+          dgConfirm(tr('Diesen Stand wiederherstellen? Der aktuelle Stand wird vorher gesichert.')).then(function (ok) {
+            if (!ok) return;
+            self.api('/history/' + b.dataset.id + '/restore', 'POST', {}).then(function () {
+              self.toast(tr('Wiederhergestellt.'));
+              self.loadContent();
+              if (onRestored) onRestored();
+            }, function (e) { self.fail(e); });
+          });
+        });
+      });
+    }
+
+    /**
+     * Toolbar "History" panel: restore points of every container on the page
+     * plus the header/footer (page mode), or of the edited unit (unit mode).
+     * Automatic points (editor opened / before risky actions) are marked "Auto".
+     */
+    renderHistoryPanel() {
+      var self = this;
+      var el = document.getElementById('draggo-pane-history');
+      if (!el) return;
+      el.innerHTML = '<h2>' + esc(tr('Historie')) + '</h2>' +
+        '<p class="draggo-hint">' + esc(tr('Wiederherstellungspunkte je Container. „Auto"-Punkte entstehen beim Öffnen des Editors und vor riskanten Aktionen (Löschen, Struktur ändern, Vorlage einfügen).')) + '</p>' +
+        '<div class="draggo-hist-groups"><span class="draggo-hint">' + esc(tr('Lädt …')) + '</span></div>';
+      var host = el.querySelector('.draggo-hist-groups');
+      var url = this.mode === 'unit' ? '/unit/' + this.containerId + '/history' : '/page/' + this.containerId + '/history';
+      var reload = function () { self.renderHistoryPanel(); };
+      this.api(url).then(function (d) {
+        var groups = (d.containers || []).concat(d.units || []);
+        if (!groups.length) { host.innerHTML = '<span class="draggo-hint">' + esc(tr('Noch keine Punkte.')) + '</span>'; return; }
+        host.innerHTML = '';
+        groups.forEach(function (g, i) {
+          var isUnit = g.ptable === 'tl_draggo_unit';
+          var name = g.title || ((isUnit ? 'Unit' : tr('Container')) + ' #' + g.id);
+          if (isUnit && g.type) name += ' · ' + (g.type === 'header' ? 'Header' : (g.type === 'footer' ? 'Footer' : tr('Sektion')));
+          var box = document.createElement('details');
+          box.className = 'draggo-cat draggo-ins-acc draggo-hist';
+          if (i === 0 || self.mode === 'unit') box.open = true;
+          box.innerHTML = '<summary>' + esc(name) + ' <span class="draggo-cat-n">' + (g.points || []).length + '</span></summary>' +
+            '<div class="draggo-ins-accbody"><button type="button" class="draggo-file-pick" data-hist-save>' + esc(tr('Punkt sichern')) + '</button>' +
+            '<div class="draggo-hist-list"></div></div>';
+          host.appendChild(box);
+          self.renderPointRows(box.querySelector('.draggo-hist-list'), g.points || [], reload);
+          box.querySelector('[data-hist-save]').addEventListener('click', function () {
+            dgPrompt(tr('Name des Wiederherstellungspunkts:'), '').then(function (label) {
+              if (label === null) return;
+              var snapUrl = isUnit ? '/unit/' + g.id + '/history/snapshot' : '/article/' + g.id + '/history/snapshot';
+              self.api(snapUrl, 'POST', { label: label }).then(function () { self.toast(tr('Punkt gesichert.')); reload(); }, function (e) { self.fail(e); });
+            });
+          });
+        });
+      }, function () { host.innerHTML = '<span class="draggo-hint">Verlauf nicht verfügbar (contao:migrate?).</span>'; });
     }
 
     // ── Structure outline / navigator ────────────────────────────────
@@ -1833,7 +2491,7 @@
       var tree = document.createElement('div');
       tree.className = 'draggo-tree';
       secs.forEach(function (section) {
-        tree.appendChild(self._treeNode(faHtml('fas fa-folder'), section.title || ('Container #' + section.id), 0, function () {
+        tree.appendChild(self._treeNode(faHtml('fas fa-folder'), section.title || (tr('Container') + ' #' + section.id), 0, function () {
           self._outlineGo(section.id, null, 'container', section.id);
         }));
         self._treeWalk(section, buildTree(section.elements || []), 1, tree);
@@ -1851,11 +2509,21 @@
             if (bt) lbl = bt.label;
           }
           tree.appendChild(self._treeNode(iconHtml(n.el.type), lbl, depth, function () {
-            self.switchTab('content'); self.editElement(n.el.id);
+            // No switchTab('content') here: editElement() opens the element
+            // pane itself once /fields answers. Switching first swapped the
+            // Tree for the PALETTE for the length of that request, so the
+            // second click of a double-click landed on a palette tile and
+            // added an element nobody asked for.
+            self.editElement(n.el.id);
           }));
           return;
         }
         var r = n.r;
+        if (r.preset === 'wrapper') { // one node: the wrapper (its single column)
+          tree.appendChild(self._treeNode(faHtml('far fa-square'), 'Wrapper', depth, function () { self._outlineGo(section.id, r.startId, 'col', r.startId); }));
+          self._treeWalk(section, r.columns[0] || [], depth + 1, tree);
+          return;
+        }
         tree.appendChild(self._treeNode(faHtml('fas fa-table'), tr('Reihe'), depth, function () { self._outlineGo(section.id, null, 'row', r.startId); }));
         r.columns.forEach(function (col, i) {
           var openId = r.colOpenIds[i];
@@ -1904,6 +2572,7 @@
       canvas.addEventListener('drop', (e) => {
         if (!this.drag || this.drag.kind !== 'container') return;
         e.preventDefault();
+        this._containerDropped = true;   // read by the grip's dragend handler
       });
     }
 
@@ -1913,7 +2582,7 @@
 
       var self = this;
       var view = this._paletteView || 'elements';
-      var groupLabels = { draggo: 'Draggo', text: 'Text', texts: 'Text', links: 'Links', media: 'Medien', files: 'Dateien', includes: 'Einbindungen' };
+      var groupLabels = { draggo: 'Draggo', text: 'Text', texts: 'Text', links: 'Verlinkungen', media: 'Medien', files: 'Dateien', includes: 'Einbindungen' };
       // Draggo group first, rest in registry order.
       var gkeys = Object.keys(this.groups).sort(function (x, y) { return x === 'draggo' ? -1 : (y === 'draggo' ? 1 : 0); });
 
@@ -1972,6 +2641,12 @@
           (lk ? ' data-locked="1"' : '') + '>' + esc(self.structures[key]) + (lk ? ' 🔒' : '') + '</button>';
       });
       html += '</div></details>';
+      // 1b) Wrapper: a single plain <div> to group elements (preset "wrapper";
+      // same click/drag handling as the column layouts above).
+      html += '<details class="draggo-cat" open><summary>Wrapper <span class="draggo-cat-n">1</span></summary>' +
+        '<p class="draggo-hint">' + esc(tr('Ein einzelnes div — Elemente hineinziehen und über „Layout" gestalten.')) + '</p><div class="draggo-structures">' +
+        '<button class="draggo-structure-item draggo-structure-wrapper" draggable="true" data-preset="wrapper">' + faHtml('far fa-square') + ' ' + esc(tr('Wrapper (div)')) + '</button>' +
+        '</div></details>';
       // 2) Prebuilt container templates, grouped by category.
       var tpls = this.templates || [];
       if (tpls.length) {
@@ -2113,6 +2788,11 @@
       this.highlightTarget();
       this.renderInspector();
       this.ensureGoogleFonts();
+      // Keep an open Tree in step with the canvas. It was built only when the
+      // pane was switched on, so a container added while it was open did not
+      // appear until the editor was reloaded.
+      var treePane = document.getElementById('draggo-pane-tree');
+      if (treePane && !treePane.hidden) this.renderOutline();
       if (window.draggoInitCarousels) window.draggoInitCarousels(document.getElementById('draggo-canvas'));
       if (window.draggoInitTier2) window.draggoInitTier2(document.getElementById('draggo-canvas'));
     }
@@ -2133,9 +2813,30 @@
     renderFramePreview(kind, html, sticky) {
       var el = document.createElement('div');
       el.className = 'draggo-frame draggo-frame--' + kind + (sticky ? ' is-sticky' : '');
-      el.innerHTML = '<div class="draggo-frame-tag">' + (kind === 'header' ? 'Header' : 'Footer') + ' · globale Einheit (schreibgeschützt)</div>' +
+      el.innerHTML = '<div class="draggo-frame-tag">' + (kind === 'header' ? 'Header' : 'Footer') + ' · ' + tr('globale Einheit (schreibgeschützt)') + '</div>' +
         '<div class="draggo-frame-body">' + html + '</div>';
       return el;
+    }
+
+    // Display (Flexbox / Grid) preview for a wrapper's content list — mirrors
+    // LayoutStyleCompiler::displayDecl() (gap: px or the container XS–XL scale).
+    applyDisplay(el, l) {
+      var d = l && l.display;
+      if (d !== 'flex' && d !== 'grid') return;
+      var gapMap = { none: '0', xs: '.25rem', s: '.5rem', m: '1rem', l: '2rem', xl: '3rem' };
+      el.style.display = d;
+      if (d === 'flex') {
+        el.style.flexDirection = l.flexDirection || 'row';
+        el.style.justifyContent = l.flexJustify || 'flex-start';
+        el.style.flexWrap = l.flexWrap || 'nowrap';
+      } else {
+        var n = parseInt(l.gridColumns, 10);
+        el.style.gridTemplateColumns = 'repeat(' + ((n >= 1 && n <= 12) ? n : 2) + ',minmax(0,1fr))';
+      }
+      el.style.alignItems = l.flexAlign || 'stretch';
+      if (l.displayGap != null && l.displayGap !== '') el.style.gap = (parseInt(l.displayGap, 10) || 0) + 'px';
+      else if (gapMap[l.gap] != null) el.style.gap = gapMap[l.gap];
+      else if (l.gap === 'custom' && l.gapCustom) el.style.gap = l.gapCustom;
     }
 
     // Apply background colour + image (with options) to an editor element so
@@ -2212,25 +2913,42 @@
     applyBoxStyle(el, l) {
       if (!l) return;
       var pads = { none: '0', xs: '.25rem', s: '.5rem', m: '1rem', l: '2rem', xl: '3rem' };
-      var box = function (b, scale) {
+      // Per-side boxes set only the filled-in sides (empty = keep default), like the frontend.
+      var box = function (prop, b, scale) {
         if (b && typeof b === 'object') {
           var u = b.unit || 'px';
-          return ['top', 'right', 'bottom', 'left'].map(function (s) { var v = b[s]; return (v !== '' && v != null) ? (v + u) : '0'; }).join(' ');
+          ['top', 'right', 'bottom', 'left'].forEach(function (s) {
+            var v = b[s];
+            el.style.setProperty(prop + '-' + s, (v !== '' && v != null && !isNaN(v)) ? (v + u) : '');
+          });
+        } else if (scale && pads[scale] != null) {
+          el.style.setProperty(prop, pads[scale]);
         }
-        if (scale && pads[scale] != null) return pads[scale];
-        return null;
       };
-      var p = box(l.paddingBox, l.padding); if (p) el.style.padding = p;
-      var m = box(l.marginBox, l.margin); if (m) el.style.margin = m;
+      box('padding', l.paddingBox, l.padding);
+      box('margin', l.marginBox, l.margin);
       if (l.color) el.style.color = l.color;
-      if (l.borderStyle && l.borderWidth) el.style.border = (parseInt(l.borderWidth, 10) || 0) + 'px ' + l.borderStyle + ' ' + (l.borderColor || '#000');
-      if (l.borderRadius) el.style.borderRadius = (parseInt(l.borderRadius, 10) || 0) + 'px';
+      var bw0 = parseInt(l.borderWidth, 10) || 0;
+      var bwb = (l.borderWidthBox && typeof l.borderWidthBox === 'object') ? l.borderWidthBox : null;
+      var bSides = bwb && ['top', 'right', 'bottom', 'left'].some(function (k) { return bwb[k] !== '' && bwb[k] != null; })
+        ? ['top', 'right', 'bottom', 'left'].map(function (k) { var v = bwb[k]; return ((v !== '' && v != null) ? parseInt(v, 10) : bw0) + 'px'; }).join(' ') : null;
+      if (l.borderStyle && (bSides || bw0)) {
+        if (bSides) { el.style.borderStyle = l.borderStyle; el.style.borderColor = l.borderColor || '#000'; el.style.borderWidth = bSides; }
+        else el.style.border = bw0 + 'px ' + l.borderStyle + ' ' + (l.borderColor || '#000');
+      }
+      var br0 = parseInt(l.borderRadius, 10) || 0;
+      var brb = (l.borderRadiusBox && typeof l.borderRadiusBox === 'object') ? l.borderRadiusBox : null;
+      var bCorners = brb && ['top', 'right', 'bottom', 'left'].some(function (k) { return brb[k] !== '' && brb[k] != null; })
+        ? ['top', 'right', 'bottom', 'left'].map(function (k) { var v = brb[k]; return (v !== '' && v != null) ? (parseInt(v, 10) + (brb.unit === '%' ? '%' : 'px')) : (br0 + 'px'); }).join(' ') : null;
+      if (bCorners) el.style.borderRadius = bCorners;
+      else if (br0) el.style.borderRadius = br0 + 'px';
       var shadows = { sm: '0 1px 3px rgba(0,0,0,.12)', md: '0 4px 12px rgba(0,0,0,.15)', lg: '0 10px 30px rgba(0,0,0,.2)', xl: '0 20px 50px rgba(0,0,0,.25)' };
       if (l.boxShadow && shadows[l.boxShadow]) el.style.boxShadow = shadows[l.boxShadow];
       if (l.opacity != null && l.opacity !== '') el.style.opacity = l.opacity;
       // Typography / size / position / transform — mirror compile() so the
       // canvas matches the frontend 1:1 for these props too.
       var lenRe = /^\d+(\.\d+)?(px|%|rem|em|vh|vw)$/;
+      var signedLenRe = /^-?\d+(\.\d+)?(px|%|rem|em|vh|vw)$/; // offsets/translate may be negative
       if (l.fontFamily) el.style.fontFamily = l.fontFamily;
       if (l.fontSize) el.style.fontSize = (parseInt(l.fontSize, 10) || 0) + 'px';
       if (l.fontWeight) el.style.fontWeight = l.fontWeight;
@@ -2250,14 +2968,16 @@
       if (['relative', 'absolute', 'fixed', 'sticky'].indexOf(l.position) !== -1) {
         el.style.position = l.position;
         [['posTop', 'top'], ['posRight', 'right'], ['posBottom', 'bottom'], ['posLeft', 'left']].forEach(function (o) {
-          if (typeof l[o[0]] === 'string' && lenRe.test(l[o[0]])) el.style[o[1]] = l[o[0]];
+          // 'auto' is a valid offset (see LayoutStyleCompiler); the canvas has
+          // to mirror it or the preview disagrees with the published page.
+          if (typeof l[o[0]] === 'string' && (l[o[0]] === 'auto' || signedLenRe.test(l[o[0]]))) el.style[o[1]] = l[o[0]];
         });
       }
       var tf = [];
       if (l.transformRotate && parseInt(l.transformRotate, 10)) tf.push('rotate(' + parseInt(l.transformRotate, 10) + 'deg)');
       if (l.transformScale && parseFloat(l.transformScale) && parseFloat(l.transformScale) !== 1) tf.push('scale(' + parseFloat(l.transformScale) + ')');
-      if (typeof l.transformTranslateX === 'string' && lenRe.test(l.transformTranslateX)) tf.push('translateX(' + l.transformTranslateX + ')');
-      if (typeof l.transformTranslateY === 'string' && lenRe.test(l.transformTranslateY)) tf.push('translateY(' + l.transformTranslateY + ')');
+      if (typeof l.transformTranslateX === 'string' && signedLenRe.test(l.transformTranslateX)) tf.push('translateX(' + l.transformTranslateX + ')');
+      if (typeof l.transformTranslateY === 'string' && signedLenRe.test(l.transformTranslateY)) tf.push('translateY(' + l.transformTranslateY + ')');
       if (tf.length) el.style.transform = tf.join(' ');
     }
 
@@ -2280,12 +3000,19 @@
         grip.setAttribute('draggable', 'true');
         grip.addEventListener('dragstart', (e) => {
           this.drag = { kind: 'container', id: section.id };
+          this._containerDropped = false;
           el.classList.add('is-dragging');
           if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'container'); }
         });
         grip.addEventListener('dragend', () => {
           el.classList.remove('is-dragging');
           this.drag = null;
+          // dragend fires however the drag ended — including Escape and a drop
+          // outside any target. dragover has already reordered the DOM live, so
+          // saving unconditionally here persisted cancelled drags. Only a real
+          // drop counts; anything else re-renders the saved order.
+          if (!this._containerDropped) { this.loadContent(); return; }
+          this._containerDropped = false;
           var canvas = document.getElementById('draggo-canvas');
           var order = Array.prototype.map.call(canvas.querySelectorAll('.draggo-section'), function (s) { return parseInt(s.dataset.section, 10); })
             .filter(function (n) { return !isNaN(n); });
@@ -2309,7 +3036,7 @@
         dup.className = 'draggo-section-op';
         dup.innerHTML = '<i class="fas fa-clone" aria-hidden="true"></i>';
         dup.title = tr('Container duplizieren');
-        dup.addEventListener('click', (e) => { e.stopPropagation(); this.duplicateContainer(section.id); });
+        dup.addEventListener('click', (e) => { e.stopPropagation(); this.duplicateContainer(section.id, title); });
         head.appendChild(dup);
 
         var cpy = document.createElement('button');
@@ -2326,6 +3053,8 @@
         pst.innerHTML = '<i class="fas fa-paste" aria-hidden="true"></i>';
         pst.title = tr('Kopierten Container hier einfügen');
         pst.addEventListener('click', (e) => { e.stopPropagation(); this.pasteContainer(section.id); });
+        // Show what would be pasted (the clipboard can change in another tab).
+        pst.addEventListener('mouseenter', () => { var d = this.containerClipLabel(); pst.title = tr('Kopierten Container hier einfügen') + (d ? '\n' + d : ' — ' + tr('Zwischenablage leer')); });
         head.appendChild(pst);
 
         var del = document.createElement('button');
@@ -2335,7 +3064,7 @@
         del.title = tr('Container löschen');
         del.addEventListener('click', (e) => {
           e.stopPropagation();
-          if (window.confirm(tr('Container löschen?') + ' „' + title + '"')) this.deleteContainer(section.id);
+          dgConfirm(tr('Container löschen?') + ' ' + quo(title)).then((ok) => { if (ok) this.deleteContainer(section.id); });
         });
         head.appendChild(del);
       }
@@ -2382,7 +3111,7 @@
         // Grid mode applies to the inner content wrapper (children = columns).
         inner.style.display = 'grid';
         inner.style.gridTemplateColumns = 'repeat(' + (parseInt(cl.gridColumns, 10) || 2) + ',1fr)';
-        if (cl.gap && gapMap[cl.gap] != null) inner.style.gap = gapMap[cl.gap];
+        if (cl.gap && gapMap[cl.gap] != null) inner.style.gap = gapMap[cl.gap]; else if (cl.gap === 'custom' && cl.gapCustom) inner.style.gap = cl.gapCustom;
         body.style.display = 'block';
       } else if (cl.display === 'flex') {
         inner.style.display = 'flex';
@@ -2390,7 +3119,7 @@
         inner.style.justifyContent = cl.flexJustify || 'flex-start';
         inner.style.alignItems = cl.flexAlign || 'stretch';
         inner.style.flexWrap = cl.flexWrap || 'nowrap';
-        if (cl.gap && gapMap[cl.gap] != null) inner.style.gap = gapMap[cl.gap];
+        if (cl.gap && gapMap[cl.gap] != null) inner.style.gap = gapMap[cl.gap]; else if (cl.gap === 'custom' && cl.gapCustom) inner.style.gap = cl.gapCustom;
         body.style.display = 'block';
       } else {
         body.style.display = 'flex';
@@ -2400,7 +3129,10 @@
       }
 
       inner.style.width = '100%';
-      if (boxed && !cl.display) inner.style.maxWidth = '1140px';
+      if (boxed && !cl.display) {
+        var ctok = cl.contWidth ? this.containerTok(cl.contWidth) : null;
+        inner.style.maxWidth = ctok ? ctok.width : '1140px';
+      }
 
       return el;
     }
@@ -2416,33 +3148,42 @@
       var widths = this.gridWidths(r);
       var rowEl = document.createElement('div');
       rowEl.className = 'draggo-row';
+      // Wrapper (preset 'wrapper'): a single plain div — no row/column chrome.
+      var isWrap = r.preset === 'wrapper';
+      if (isWrap) rowEl.className += ' draggo-row--wrapper';
       rowEl.dataset.startId = r.startId;
       rowEl.dataset.stopId = r.stopId != null ? r.stopId : '';
 
       var ratio = widths.map(function (w) { return Math.round(w / 12 * 100) + '%'; }).join(' · ');
       var head = document.createElement('div');
       head.className = 'draggo-row-head';
-      head.innerHTML = '<span>▦ ' + esc(tr('Reihe')) + ' · ' + esc(ratio) + '</span>';
+      head.innerHTML = isWrap ? '<span>▢ Wrapper</span>' : '<span>▦ ' + esc(tr('Reihe')) + ' · ' + esc(ratio) + '</span>';
       var rdel = document.createElement('button');
       rdel.className = 'draggo-row-del';
-      rdel.textContent = tr('Reihe löschen');
-      rdel.addEventListener('click', (e) => { e.stopPropagation(); if (window.confirm(tr('Ganze Reihe inkl. Inhalt löschen?'))) this.deleteMany(rowIds(r)); });
+      rdel.textContent = isWrap ? tr('Wrapper löschen') : tr('Reihe löschen');
+      rdel.addEventListener('click', (e) => { e.stopPropagation(); dgConfirm(tr('Ganze Reihe inkl. Inhalt löschen?')).then((ok) => { if (ok) this.deleteMany(rowIds(r)); }); });
       var rsave = document.createElement('button');
       rsave.className = 'draggo-row-save';
       rsave.textContent = tr('Als Komponente');
       rsave.title = tr('Ganze Sektion als wiederverwendbare Komponente speichern');
-      rsave.addEventListener('click', (e) => { e.stopPropagation(); this.saveAsComponent({ id: r.startId, type: 'draggo_row_start', label: 'Sektion' }); });
+      rsave.addEventListener('click', (e) => { e.stopPropagation(); this.saveAsComponent({ id: r.startId, type: 'draggo_row_start', label: tr('Sektion') }); });
       head.appendChild(rsave);
       head.appendChild(rdel);
       head.style.cursor = 'pointer';
-      head.title = tr('Reihen-Layout bearbeiten');
-      head.addEventListener('click', () => this.selectTarget(section.id, null, 'row', r.startId));
+      head.title = isWrap ? tr('Wrapper-Layout bearbeiten') : tr('Reihen-Layout bearbeiten');
+      // A wrapper has no row layout of its own: its header edits the wrapper (= its column).
+      var selectWrap = () => { var c = rowEl.querySelector(':scope > .draggo-cols > .draggo-col'); if (c) c.dispatchEvent(new MouseEvent('click', { bubbles: false })); };
+      // stopPropagation: a nested row/wrapper sits inside a parent column whose
+      // own click handler would otherwise re-select the parent column.
+      head.addEventListener('click', (e) => { e.stopPropagation(); if (isWrap) selectWrap(); else this.selectTarget(section.id, null, 'row', r.startId); });
       rowEl.appendChild(head);
 
       // Click anywhere in the row (outside a column/chip) selects the row.
       rowEl.addEventListener('click', (e) => {
         if (e.target.closest('.draggo-col') || e.target.closest('.draggo-item')) return;
         if (e.target.closest('.draggo-row') !== rowEl) return; // nested row handles itself
+        e.stopPropagation();
+        if (isWrap) { selectWrap(); return; }
         this.selectTarget(section.id, null, 'row', r.startId);
       });
 
@@ -2466,7 +3207,7 @@
 
         var label = document.createElement('div');
         label.className = 'draggo-col-label';
-        label.textContent = tr('Spalte') + ' · ' + Math.round(pct) + '%';
+        label.textContent = isWrap ? 'Wrapper' : tr('Spalte') + ' · ' + Math.round(pct) + '%';
         colEl.appendChild(label);
 
         var list = document.createElement('div');
@@ -2494,6 +3235,8 @@
           list.style.alignItems = openerLayout.alignX ? flexMap[openerLayout.alignX] : 'stretch';
           list.style.justifyContent = openerLayout.alignY ? flexMap[openerLayout.alignY] : 'flex-start';
         }
+        // Wrapper display (Flexbox / Grid) — mirrors LayoutStyleCompiler::displayDecl().
+        if (isWrap) this.applyDisplay(list, openerLayout);
 
         var hint = document.createElement('div');
         hint.className = 'draggo-col-hint';
@@ -2523,6 +3266,16 @@
       this.applyBoxStyle(rowEl, rowLayout);
       if (rowLayout.color) rowEl.style.color = rowLayout.color;
       if (rowLayout.minHeight) rowEl.style.minHeight = (parseInt(rowLayout.minHeight, 10) || 0) + 'px';
+      // Row width from a container-width token: limit + centre, name as badge.
+      if (!isWrap && rowLayout.contWidth) {
+        var rtok = rowLayout.contWidth === 'full' ? { label: tr('Volle Breite'), width: '' } : this.containerTok(rowLayout.contWidth);
+        if (rtok) {
+          if (rtok.width) { rowEl.style.maxWidth = rtok.width; rowEl.style.marginLeft = 'auto'; rowEl.style.marginRight = 'auto'; }
+          var badge = document.createElement('span'); badge.className = 'draggo-row-cw';
+          badge.textContent = '↔ ' + rtok.label + (rtok.width ? ' · ' + rtok.width : '');
+          rowEl.appendChild(badge);
+        }
+      }
       // Centre the columns inside the row (horizontal/vertical).
       if (rowLayout.alignX) cols.style.justifyContent = flexMap[rowLayout.alignX];
       if (rowLayout.alignY) cols.style.alignItems = flexMap[rowLayout.alignY];
@@ -2578,6 +3331,17 @@
         // 0×0 and never loads → the element renders empty. Force eager loading
         // inside the canvas so every preview image shows.
         if (pv) pv.querySelectorAll('img[loading="lazy"]').forEach(function (img) { img.loading = 'eager'; });
+        if (pv) pv.querySelectorAll('img').forEach(function (img) {
+          img.addEventListener('error', function () {
+            if (img.dataset.dgWarn) return;
+            img.dataset.dgWarn = '1';
+            img.style.display = 'none';
+            var w = document.createElement('div');
+            w.className = 'draggo-img-warn';
+            w.textContent = tr('Bild nicht erreichbar – ist der Ordner als öffentlich markiert?');
+            img.parentNode.insertBefore(w, img.nextSibling);
+          });
+        });
         // Scope styles to .draggo-el-{id} (the class Contao puts on the
         // rendered element / our custom controllers put on <a>/<nav>), exactly
         // like the frontend — so button/nav styling lands on the right node.
@@ -2634,7 +3398,7 @@
       });
       node.querySelector('.draggo-item-delete').addEventListener('click', (e) => {
         e.stopPropagation();
-        if (window.confirm(tr('Element löschen?'))) this.deleteElement(elm.id);
+        dgConfirm(tr('Element löschen?')).then((ok) => { if (ok) this.deleteElement(elm.id); });
       });
       node.addEventListener('contextmenu', (e) => {
         e.preventDefault();
@@ -2667,10 +3431,31 @@
       if (reload) this.loadContent();
     }
 
+    /**
+     * Point the Layout tab at the column (or container) holding element $id.
+     * Before, the Layout tab kept the LAST clicked container: selecting an
+     * element in another container and then setting a margin in "Layout"
+     * silently changed the old container.
+     */
+    _followElement(id) {
+      var chip = document.querySelector('.draggo-item[data-id="' + id + '"]');
+      var secEl = chip && chip.closest('.draggo-section');
+      var sid = secEl ? parseInt(secEl.dataset.section, 10) : NaN;
+      if (isNaN(sid)) return;
+      var colEl = chip.closest('.draggo-col');
+      var openId = colEl ? parseInt(colEl.dataset.openId, 10) : NaN;
+      this.active = isNaN(openId)
+        ? { sectionId: sid, after: id, scope: 'container', targetId: sid }
+        : { sectionId: sid, after: id, scope: 'col', targetId: openId };
+      this.highlightTarget();
+      this.renderInspector();
+    }
+
     editElement(id, isNew) {
       var self = this;
       this._editId = id;         // track which element the edit pane shows
       this._highlightChip(id);   // persistent border + scroll the chip into view
+      this._followElement(id);   // Layout tab targets this element's column/container
       this.api('/element/' + id + '/fields').then(function (d) {
         var pane = document.getElementById('draggo-pane-element');
         if (!pane) return;
@@ -2832,7 +3617,7 @@
           // Enforce: every required content field must be filled.
           var missing = required.filter(function (name) { return valueIsEmpty(metaByName[name], fields[name]); });
           if (missing.length) {
-            window.alert('Bitte Inhalt einfügen: ' + missing.map(function (n) { return labelByName[n] || n; }).join(', '));
+            window.alert(tr('Bitte Inhalt einfügen:') + ' ' + missing.map(function (n) { return labelByName[n] || n; }).join(', '));
             return;
           }
 
@@ -2876,6 +3661,7 @@
         number:      { label: 'Zahl',            ph: true, ac: true },
         url:         { label: 'URL',             ph: true, len: true, ac: true },
         date:        { label: 'Datum',           ph: true, ac: true },
+        time:        { label: 'Uhrzeit',         ph: true, ac: true },
         textarea:    { label: 'Textfeld',        ph: true, len: true },
         select:      { label: 'Dropdown',        opts: true },
         radio:       { label: 'Auswahl (radio)', opts: true },
@@ -2907,20 +3693,21 @@
         nb.textContent = '+ ' + tr('Neues Formular');
         sel.closest('.draggo-edit-field').appendChild(nb);
         nb.addEventListener('click', function () {
-          var title = window.prompt(tr('Name des Formulars:'), 'Formular');
-          if (title === null) return;
-          self.api('/forms', 'POST', { title: title }).then(function (res) {
-            var id = String(res.id);
-            if (sel) {
-              if (!Array.prototype.some.call(sel.options, function (o) { return o.value === id; })) {
-                var o = document.createElement('option'); o.value = id; o.textContent = title || ('#' + id); sel.appendChild(o);
+          dgPrompt(tr('Name des Formulars:'), tr('Formular')).then(function (title) {
+            if (title === null) return;
+            self.api('/forms', 'POST', { title: title }).then(function (res) {
+              var id = String(res.id);
+              if (sel) {
+                if (!Array.prototype.some.call(sel.options, function (o) { return o.value === id; })) {
+                  var o = document.createElement('option'); o.value = id; o.textContent = title || ('#' + id); sel.appendChild(o);
+                }
+                sel.value = id;
               }
-              sel.value = id;
-            }
-            // Persist the binding immediately so a reload keeps it.
-            self.api('/element/' + elementId + '/fields', 'POST', { fields: { draggo_form_id: id } });
-            render(id);
-          }, function (e) { self.fail(e); });
+              // Persist the binding immediately so a reload keeps it.
+              self.api('/element/' + elementId + '/fields', 'POST', { fields: { draggo_form_id: id } });
+              render(id);
+            }, function (e) { self.fail(e); });
+          });
         });
       }
 
@@ -3043,8 +3830,10 @@
         self.api('/form-field/' + f.id + '/duplicate', 'POST', {}).then(reload, function (e) { self.fail(e); });
       });
       del.addEventListener('click', function () {
-        if (!window.confirm(tr('Dieses Feld löschen?'))) return;
-        self.api('/form-field/' + f.id, 'DELETE', {}).then(reload, function (e) { self.fail(e); });
+        dgConfirm(tr('Dieses Feld löschen?')).then(function (ok) {
+          if (!ok) return;
+          self.api('/form-field/' + f.id, 'DELETE', {}).then(reload, function (e) { self.fail(e); });
+        });
       });
 
       var save = function (patch) { self.api('/form-field/' + f.id, 'POST', patch).then(function () {}, function (e) { self.fail(e); }); };
@@ -3119,9 +3908,13 @@
         mx.addEventListener('input', debounce(function () { save({ maxlength: mx.value }); }));
         body.appendChild(lenRow);
       }
-      var help = self.fbText(body, tr('Hilfetext'), f.help || '', tr('kleiner Hinweis unter dem Feld'));
-      help.addEventListener('input', debounce(function () { save({ help: help.value }); }));
-      if (def.ac) {
+      // Help text / autocomplete only where this Contao version can store them.
+      var sup = f.supports || { help: true, autocomplete: true };
+      if (sup.help) {
+        var help = self.fbText(body, tr('Hilfetext'), f.help || '', tr('kleiner Hinweis unter dem Feld'));
+        help.addEventListener('input', debounce(function () { save({ help: help.value }); }));
+      }
+      if (def.ac && sup.autocomplete) {
         var ac = self.fbText(body, tr('Autocomplete'), f.autocomplete || '', 'z. B. name, email, tel, off');
         ac.addEventListener('input', debounce(function () { save({ autocomplete: ac.value }); }));
       }
@@ -3198,10 +3991,12 @@
       var curRaw = function (key) { return reg[key] ? reg[key].raw() : undefined; };
       var condOk = function (c) {
         if (!c) return true;
+        if (c.any) return c.any.some(function (fk) { return !!curRaw(fk); });
         var v = curRaw(c.field); var op = c.op || 'truthy';
         if (op === 'truthy') return !!v;
         if (op === 'eq') return String(v == null ? '' : v) === String(c.value);
         if (op === 'neq') return String(v == null ? '' : v) !== String(c.value);
+        if (op === 'in') return (c.value || []).indexOf(String(v == null ? '' : v)) !== -1;
         return true;
       };
       var refresh = function () {
@@ -3233,12 +4028,17 @@
         if (t === 'select') {
           el = document.createElement('select'); el.className = 'draggo-ins-select';
           (c.options || []).forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = tr(o[1]); if (String(val == null ? '' : val) === o[0]) op.selected = true; el.appendChild(op); });
-          // Font family: offer global font tokens too.
-          if (c.key === 'fontFamily') {
-            self.tokensOfType('font').forEach(function (tok) {
+          // Font family (any *FontFamily key — button, nav, per-part typography):
+          // offer the global font tokens first, right under "Default", so they
+          // aren't buried below ~100 Google fonts.
+          var fontToks = /fontfamily$/i.test(c.key) ? self.tokensOfType('font') : [];
+          if (fontToks.length) {
+            var og = document.createElement('optgroup'); og.label = tr('Globale Schriften');
+            fontToks.forEach(function (tok) {
               var op = document.createElement('option'); op.value = 'var(--bld-font-' + tok.token + ')'; op.textContent = '★ ' + (tok.label || tok.token);
-              if (String(val == null ? '' : val) === op.value) op.selected = true; el.appendChild(op);
+              if (String(val == null ? '' : val) === op.value) op.selected = true; og.appendChild(op);
             });
+            el.insertBefore(og, el.options.length > 1 ? el.options[1] : null);
           }
           get = function () { return el.value || undefined; }; raw = function () { return el.value; };
         } else if (t === 'number') {
@@ -3254,13 +4054,43 @@
           var ln = document.createElement('input'); ln.type = 'number'; ln.className = 'draggo-ins-num';
           var lu = document.createElement('select'); lu.className = 'draggo-ins-select';
           (c.units || ['px', '%', 'rem', 'em', 'vh', 'vw']).forEach(function (u) { var o = document.createElement('option'); o.value = u; o.textContent = u; lu.appendChild(o); });
-          var mm = val ? String(val).match(/^(\d+(?:\.\d+)?)(px|%|rem|em|vh|vw)$/) : null;
+          // Signed: translate/offset values may be negative (e.g. -50%). If this
+          // didn't parse, the field showed empty and the next save dropped it.
+          var mm = val ? String(val).match(/^(-?\d+(?:\.\d+)?)(px|%|rem|em|vh|vw)$/) : null;
           if (mm) { ln.value = mm[1]; lu.value = mm[2]; }
+          // "auto" has no number. Without this the field rendered empty and the
+          // next save of the panel silently deleted the stored value.
+          else if (val === 'auto' && lu.querySelector('option[value="auto"]')) { lu.value = 'auto'; }
+          var syncAuto = function () { ln.disabled = lu.value === 'auto'; };
+          syncAuto();
+          lu.addEventListener('change', syncAuto);
           lc.appendChild(ln); lc.appendChild(lu); el = lc;
-          get = function () { return ln.value !== '' ? (ln.value + lu.value) : undefined; }; raw = function () { return ln.value; };
+          get = function () {
+            if (lu.value === 'auto') return 'auto';
+            return ln.value !== '' ? (ln.value + lu.value) : undefined;
+          };
+          raw = function () { return lu.value === 'auto' ? 'auto' : ln.value; };
         } else if (t === 'switcher') {
           el = document.createElement('input'); el.type = 'checkbox'; el.className = 'draggo-ins-chk'; el.checked = !!val;
           get = function () { return el.checked ? 1 : undefined; }; raw = function () { return el.checked; };
+        } else if (t === 'file') {
+          // Image picker (style controls, e.g. list image bullets).
+          var fVal = val || '';
+          var fwrap = document.createElement('span'); fwrap.className = 'draggo-ins-color';
+          var fprev = document.createElement('span'); fprev.className = 'draggo-iconpick-prev';
+          var fdraw = function () {
+            fprev.innerHTML = fVal ? '<img src="/' + esc(fVal.split('/').map(encodeURIComponent).join('/')) + '" alt="" style="max-width:100%;max-height:100%;object-fit:contain">' : '<span class="draggo-iconpick-none">—</span>';
+            fprev.title = fVal;
+          };
+          fdraw();
+          var fpb = document.createElement('button'); fpb.type = 'button'; fpb.className = 'draggo-file-pick'; fpb.textContent = tr('Bild');
+          var fcb = document.createElement('button'); fcb.type = 'button'; fcb.className = 'draggo-file-clr'; fcb.textContent = '✕';
+          var ffire = function () { fwrap.dispatchEvent(new Event('change', { bubbles: true })); };
+          fpb.addEventListener('click', function () { self.filePicker(c.accept || 'image', false, fVal ? [fVal] : [], function (p) { fVal = p; fdraw(); ffire(); }); });
+          fcb.addEventListener('click', function () { fVal = ''; fdraw(); ffire(); });
+          fwrap.appendChild(fprev); fwrap.appendChild(fpb); fwrap.appendChild(fcb);
+          el = fwrap;
+          get = function () { return fVal || undefined; }; raw = function () { return fVal; };
         } else if (t === 'icon') {
           var iconVal = val || '';
           var ibyKey = {}; (self._icons || []).forEach(function (it) { ibyKey[it.key] = it; });
@@ -3274,8 +4104,10 @@
           idraw();
           var ipb = document.createElement('button'); ipb.type = 'button'; ipb.className = 'draggo-file-pick'; ipb.textContent = 'Icon';
           var icb = document.createElement('button'); icb.type = 'button'; icb.className = 'draggo-file-clr'; icb.textContent = '✕';
-          ipb.addEventListener('click', function () { self.iconPicker(iconVal, function (k) { iconVal = k; idraw(); }); });
-          icb.addEventListener('click', function () { iconVal = ''; idraw(); });
+          // Bubble a change so dependent (conditional) controls re-evaluate.
+          var ifire = function () { iwrap.dispatchEvent(new Event('change', { bubbles: true })); };
+          ipb.addEventListener('click', function () { self.iconPicker(iconVal, function (k) { iconVal = k; idraw(); ifire(); }); });
+          icb.addEventListener('click', function () { iconVal = ''; idraw(); ifire(); });
           iwrap.appendChild(iprev); iwrap.appendChild(ipb); iwrap.appendChild(icb);
           el = iwrap;
           get = function () { return iconVal || undefined; }; raw = function () { return iconVal; };
@@ -3295,8 +4127,9 @@
           var v = val || {};
           var dw = document.createElement('span'); dw.className = 'draggo-ins-dim';
           var ins = {};
-          ['top', 'right', 'bottom', 'left'].forEach(function (side) {
-            var i = document.createElement('input'); i.type = 'number'; i.className = 'draggo-ins-num'; i.placeholder = side.charAt(0).toUpperCase();
+          ['top', 'right', 'bottom', 'left'].forEach(function (side, si) {
+            // Optional per-field placeholders (e.g. TL/TR/BR/BL for corners).
+            var i = document.createElement('input'); i.type = 'number'; i.className = 'draggo-ins-num'; i.placeholder = (c.placeholders && c.placeholders[si]) || side.charAt(0).toUpperCase();
             i.value = (v[side] === 0 || v[side]) ? v[side] : '';
             ins[side] = i; dw.appendChild(i);
           });
@@ -3537,6 +4370,7 @@
       var kinds = (accept && accept !== 'any') ? accept.split(',') : null;
       var all = (this._files || []).filter(function (f) { return !kinds || kinds.indexOf(f.kind) >= 0; });
       var dirs = (this._dirs || []).slice();
+      var pubSet = {}; (this._publicDirs || []).forEach(function (d) { pubSet[d] = true; });
       var sel = {}; (selected || []).forEach(function (p) { sel[p] = true; });
       var cwd = 'files';
       var parentOf = function (p) { var i = p.lastIndexOf('/'); return i < 0 ? '' : p.slice(0, i); };
@@ -3595,15 +4429,75 @@
         fileInput.value = '';
       });
 
-      // Drag & drop onto the grid uploads too (multi when the field allows it).
-      grid.addEventListener('dragover', function (e) { e.preventDefault(); grid.classList.add('is-drop'); });
+      // Drag & drop onto the grid uploads external files.
+      grid.addEventListener('dragover', function (e) {
+        if (e.dataTransfer && e.dataTransfer.types.indexOf('text/x-draggo-fp') >= 0) return;
+        e.preventDefault(); grid.classList.add('is-drop');
+      });
       grid.addEventListener('dragleave', function () { grid.classList.remove('is-drop'); });
       grid.addEventListener('drop', function (e) {
+        if (e.dataTransfer && e.dataTransfer.types.indexOf('text/x-draggo-fp') >= 0) return;
         e.preventDefault(); grid.classList.remove('is-drop');
         var fl = e.dataTransfer && e.dataTransfer.files ? Array.prototype.slice.call(e.dataTransfer.files) : [];
         if (!fl.length) return;
         runUploads(fl);
       });
+
+      var dragSrc = null;
+      function doMove(srcPath, destFolder) {
+        if (parentOf(srcPath) === destFolder) return;
+        self.api('/files/move', 'POST', { src: srcPath, dest: destFolder }).then(function (res) {
+          var isDir = dirs.indexOf(srcPath) >= 0;
+          if (isDir) {
+            var oldPrefix = srcPath + '/';
+            var newPrefix = res.newPath + '/';
+            for (var i = dirs.length - 1; i >= 0; i--) {
+              if (dirs[i] === srcPath) dirs[i] = res.newPath;
+              else if (dirs[i].indexOf(oldPrefix) === 0) dirs[i] = newPrefix + dirs[i].slice(oldPrefix.length);
+            }
+            if (pubSet[srcPath]) { delete pubSet[srcPath]; pubSet[res.newPath] = true; }
+            all.forEach(function (f) {
+              if (f.path === srcPath || f.path.indexOf(oldPrefix) === 0) f.path = res.newPath + f.path.slice(srcPath.length);
+            });
+            self._files.forEach(function (f) {
+              if (f.path.indexOf(oldPrefix) === 0) f.path = newPrefix + f.path.slice(oldPrefix.length);
+            });
+            self._dirs = dirs;
+          } else {
+            all.forEach(function (f) { if (f.path === srcPath) f.path = res.newPath; });
+            self._files.forEach(function (f) { if (f.path === srcPath) f.path = res.newPath; });
+          }
+          render();
+        }, function (err) {
+          window.alert(tr('Verschieben fehlgeschlagen:') + ' ' + ((err && err.error && err.error.message) || tr('Fehler')));
+        });
+      }
+
+      function makeDraggable(cell, path) {
+        cell.draggable = true;
+        cell.addEventListener('dragstart', function (e) {
+          dragSrc = path;
+          e.dataTransfer.setData('text/x-draggo-fp', path);
+          e.dataTransfer.effectAllowed = 'move';
+          cell.classList.add('is-dragging');
+        });
+        cell.addEventListener('dragend', function () { dragSrc = null; cell.classList.remove('is-dragging'); });
+      }
+
+      function makeDropTarget(cell, folderPath) {
+        cell.addEventListener('dragover', function (e) {
+          if (!dragSrc || dragSrc === folderPath || parentOf(dragSrc) === folderPath) return;
+          if (folderPath.indexOf(dragSrc + '/') === 0) return;
+          e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+          cell.classList.add('is-drop-target');
+        });
+        cell.addEventListener('dragleave', function () { cell.classList.remove('is-drop-target'); });
+        cell.addEventListener('drop', function (e) {
+          e.preventDefault(); cell.classList.remove('is-drop-target');
+          var src = e.dataTransfer.getData('text/x-draggo-fp');
+          if (src && src !== folderPath) doMove(src, folderPath);
+        });
+      }
 
       // Upload a list of files with a 3-wide concurrency pool, rendering a live
       // progress row per file (queued → % → ✓ done / ✕ error).
@@ -3618,15 +4512,17 @@
           var nm = document.createElement('span'); nm.className = 'draggo-fp-prog-name'; nm.textContent = file.name;
           var bar = document.createElement('span'); bar.className = 'draggo-fp-prog-bar';
           var fill = document.createElement('span'); fill.className = 'draggo-fp-prog-fill'; bar.appendChild(fill);
-          var st = document.createElement('span'); st.className = 'draggo-fp-prog-st'; st.textContent = 'Warte…';
+          var st = document.createElement('span'); st.className = 'draggo-fp-prog-st'; st.textContent = tr('Warte…');
           row.appendChild(nm); row.appendChild(bar); row.appendChild(st);
           progList.appendChild(row);
           return { file: file, fill: fill, st: st, row: row };
         });
 
         function updateHead() {
-          progHead.textContent = 'Lade ' + files.length + ' Datei' + (files.length > 1 ? 'en' : '')
-            + ' hoch · ' + okCount + ' fertig' + (errCount ? ' · ' + errCount + ' fehlgeschlagen' : '');
+          progHead.textContent = (DRAGGO_LANG === 'de'
+            ? 'Lade ' + files.length + ' Datei' + (files.length > 1 ? 'en' : '') + ' hoch'
+            : 'Uploading ' + files.length + ' file' + (files.length > 1 ? 's' : ''))
+            + ' · ' + okCount + ' ' + tr('fertig') + (errCount ? ' · ' + errCount + ' ' + tr('fehlgeschlagen') : '');
         }
         updateHead();
 
@@ -3659,7 +4555,7 @@
             okCount++;
           }, function (err) {
             item.row.classList.add('is-err'); item.st.textContent = '✕';
-            item.st.title = (err && err.error && err.error.message) || 'Fehler';
+            item.st.title = (err && err.error && err.error.message) || tr('Fehler');
             errCount++;
           }).then(function () {
             updateHead();
@@ -3676,11 +4572,12 @@
       });
 
       nf.addEventListener('click', function () {
-        var name = window.prompt('Name des neuen Ordners:');
-        if (!name) return;
-        self.api('/files/folder', 'POST', { parent: cwd, name: name }).then(function (res) {
-          if (res && res.path) { dirs.push(res.path); cwd = res.path; search.value = ''; render(); }
-        }, function (err) { window.alert('Ordner anlegen fehlgeschlagen: ' + ((err && err.error && err.error.message) || 'Fehler')); });
+        dgPrompt(tr('Name des neuen Ordners:'), '').then(function (name) {
+          if (!name) return;
+          self.api('/files/folder', 'POST', { parent: cwd, name: name }).then(function (res) {
+            if (res && res.path) { dirs.push(res.path); cwd = res.path; search.value = ''; render(); }
+          }, function (err) { window.alert(tr('Ordner anlegen fehlgeschlagen:') + ' ' + ((err && err.error && err.error.message) || tr('Fehler'))); });
+        });
       });
 
       function go(dir) { cwd = dir; search.value = ''; render(); }
@@ -3694,6 +4591,7 @@
           var path = acc2;
           var b = document.createElement('button'); b.type = 'button'; b.className = 'draggo-fp-cr'; b.textContent = i === 0 ? 'Dateien' : s;
           b.addEventListener('click', function () { go(path); });
+          makeDropTarget(b, path);
           crumb.appendChild(b);
           if (i < segs.length - 1) { var sep = document.createElement('span'); sep.className = 'draggo-fp-crsep'; sep.textContent = '›'; crumb.appendChild(sep); }
         });
@@ -3710,6 +4608,7 @@
           if (multiple) { if (sel[f.path]) { delete sel[f.path]; cell.classList.remove('is-sel'); } else { sel[f.path] = true; cell.classList.add('is-sel'); } }
           else { onPick(f.path); destroy(); }
         });
+        makeDraggable(cell, f.path);
         return cell;
       }
 
@@ -3728,8 +4627,10 @@
         // Subfolders of the current directory.
         dirs.filter(function (d) { return parentOf(d) === cwd; }).sort().forEach(function (d) {
           var cell = document.createElement('button'); cell.type = 'button'; cell.className = 'draggo-fp-item draggo-fp-dir';
-          cell.innerHTML = '<span class="draggo-fp-thumb draggo-fp-folder">📁</span><span class="draggo-fp-name">' + esc(nameOf(d)) + '</span>';
+          cell.innerHTML = '<span class="draggo-fp-thumb draggo-fp-folder' + (pubSet[d] ? '' : ' is-private') + '">📁</span><span class="draggo-fp-name">' + esc(nameOf(d)) + '</span>';
           cell.addEventListener('click', function () { go(d); });
+          makeDraggable(cell, d);
+          makeDropTarget(cell, d);
           grid.appendChild(cell);
         });
 
@@ -3784,7 +4685,7 @@
               grid.appendChild(b);
             });
         } else {
-          if (!faIcons.length) { grid.innerHTML = '<p class="draggo-fp-empty">Font Awesome nicht installiert. Paket in <code>Resources/public/vendor/fontawesome/</code> ablegen.</p>'; return; }
+          if (!faIcons.length) { grid.innerHTML = '<p class="draggo-fp-empty">' + tr('Font Awesome nicht installiert. Paket in <code>Resources/public/vendor/fontawesome/</code> ablegen.') + '</p>'; return; }
           var matches = faIcons.filter(function (it) { return !q || it.class.indexOf(q) !== -1 || (it.label || '').toLowerCase().indexOf(q) !== -1; });
           // Cap when not searching (1600+ icons) for performance.
           var capped = !q && matches.length > 300;
@@ -3795,7 +4696,7 @@
             b.addEventListener('click', function () { onPick(it.class); done(); });
             grid.appendChild(b);
           });
-          if (capped) { var note = document.createElement('p'); note.className = 'draggo-fp-empty'; note.textContent = matches.length + ' Icons — tippe zum Suchen.'; grid.appendChild(note); }
+          if (capped) { var note = document.createElement('p'); note.className = 'draggo-fp-empty'; note.textContent = matches.length + ' ' + tr('Icons — tippe zum Suchen.'); grid.appendChild(note); }
         }
         if (!grid.children.length) grid.innerHTML = '<p class="draggo-fp-empty">Kein Icon gefunden.</p>';
       };
@@ -3864,6 +4765,7 @@
         row.className = 'draggo-edit-inline';
         var inp = document.createElement('input');
         inp.type = 'text'; inp.value = f.value || '';
+        capLength(inp, f);
         var sel = document.createElement('select');
         (f.units || ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'div']).forEach(function (u) {
           var o = document.createElement('option'); o.value = u; o.textContent = u.toUpperCase(); if (u === f.unit) o.selected = true; sel.appendChild(o);
@@ -3947,7 +4849,7 @@
         // Weekly opening-hours grid: 7 day rows, each with a "closed" toggle and
         // up to two time ranges (the 2nd covers a lunch break). Value = 7 arrays
         // of {o,c}; a closed day = []. Server validates via OpenHours.
-        var DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+        var DAYS = DRAGGO_LANG === 'de' ? ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
         var val = Array.isArray(f.value) ? f.value : [];
         var grid = document.createElement('div'); grid.className = 'draggo-hours';
         var rows = [];
@@ -4154,8 +5056,9 @@
         var pw = document.createElement('div'); pw.className = 'draggo-pairs';
         var addRow = function (kv) {
           var r = document.createElement('div'); r.className = 'draggo-pair-row';
-          var k = document.createElement('input'); k.type = 'text'; k.placeholder = 'Begriff'; k.value = (kv && kv.key) || '';
-          var v = document.createElement('input'); v.type = 'text'; v.placeholder = 'Beschreibung'; v.value = (kv && kv.value) || '';
+          var ph = pairPlaceholders(f);
+          var k = document.createElement('input'); k.type = 'text'; k.placeholder = ph[0]; k.value = (kv && kv.key) || '';
+          var v = document.createElement('input'); v.type = 'text'; v.placeholder = ph[1]; v.value = (kv && kv.value) || '';
           var x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.addEventListener('click', function () { if (pw.querySelectorAll('.draggo-pair-row').length > 1) r.remove(); });
           r.appendChild(k); r.appendChild(v); r.appendChild(x); pw.appendChild(r);
         };
@@ -4165,6 +5068,31 @@
         return { wrap: wrap, get: { name: f.name, value: function () {
           var out = [];
           Array.prototype.forEach.call(pw.querySelectorAll('.draggo-pair-row'), function (r) { var ins = r.querySelectorAll('input'); out.push({ key: ins[0].value, value: ins[1].value }); });
+          return out;
+        } } };
+      }
+
+      if (f.widget === 'details') {
+        // Repeater: label + value on one line, a description line below.
+        var ddata = (f.value && f.value.length) ? f.value : [{ key: '', value: '', note: '' }];
+        var dw = document.createElement('div'); dw.className = 'draggo-pairs draggo-details';
+        var dAdd = function (kv) {
+          var r = document.createElement('div'); r.className = 'draggo-pair-row draggo-detail-row';
+          var top = document.createElement('div'); top.className = 'draggo-detail-top';
+          var k = document.createElement('input'); k.type = 'text'; k.placeholder = tr('Bezeichnung'); k.value = (kv && kv.key) || '';
+          var v = document.createElement('input'); v.type = 'text'; v.placeholder = tr('Wert'); v.value = (kv && kv.value) || '';
+          var x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.title = tr('Entfernen');
+          x.addEventListener('click', function () { if (dw.querySelectorAll('.draggo-detail-row').length > 1) r.remove(); });
+          top.appendChild(k); top.appendChild(v); top.appendChild(x);
+          var n = document.createElement('input'); n.type = 'text'; n.className = 'draggo-detail-note'; n.placeholder = tr('Beschreibung (kleine Zeile darunter, optional)'); n.value = (kv && kv.note) || '';
+          r.appendChild(top); r.appendChild(n); dw.appendChild(r);
+        };
+        ddata.forEach(dAdd);
+        var dbtn = document.createElement('button'); dbtn.type = 'button'; dbtn.className = 'draggo-pair-add'; dbtn.textContent = '+ ' + tr('Eintrag'); dbtn.addEventListener('click', function () { dAdd(null); });
+        wrap.appendChild(dw); wrap.appendChild(dbtn);
+        return { wrap: wrap, get: { name: f.name, value: function () {
+          var out = [];
+          Array.prototype.forEach.call(dw.querySelectorAll('.draggo-detail-row'), function (r) { var ins = r.querySelectorAll('input'); out.push({ key: ins[0].value, value: ins[1].value, note: ins[2].value }); });
           return out;
         } } };
       }
@@ -4240,6 +5168,7 @@
       }
 
       var input = document.createElement('input'); input.type = 'text'; input.value = f.value || '';
+      capLength(input, f);
       var dt = self.dynTag(input);
       if (dt) {
         var ir = document.createElement('div'); ir.className = 'draggo-edit-inline draggo-dyntag-host';
@@ -4303,6 +5232,19 @@
       if (d.kind === 'new') { this.createElement(section, d.type, null, d.blocktype || null); return; }
       if (d.kind === 'component') { this.insertComponentInto(d.component, section, null); return; }
       if (d.kind === 'template') { this.insertTemplateInto(d.template, section, null); return; }
+      if (d.kind === 'move') {
+        // Reordering an element that sits at the container's top level (not in
+        // a column). Without this branch the drop was accepted and then did
+        // nothing at all — same handling as onDropColumn, against the inner
+        // wrapper that holds the content.
+        var sec = this.root.querySelector('.draggo-section[data-section="' + section.id + '"]');
+        var list = sec && sec.querySelector(':scope > .draggo-section-body > .draggo-section-inner');
+        var chip = this.root.querySelector('.draggo-item[data-id="' + d.id + '"]');
+        if (!list || !chip) return;
+        var before = afterElement(list, e.clientY);
+        if (before) list.insertBefore(chip, before); else list.appendChild(chip);
+        this.persistSection(section).then(() => this.loadContent());
+      }
     }
 
     // ── Target selection ─────────────────────────────────────────
@@ -4489,13 +5431,14 @@
         }).join('');
       };
       // Per-side spacing control (top/right/bottom/left + unit) for the inspector.
-      var dimRow = function (label, key, val) {
-        val = val || {};
-        var inputs = ['top', 'right', 'bottom', 'left'].map(function (s) {
+      var dimRow = function (label, key, val, opts) {
+        val = val || {}; opts = opts || {};
+        var inputs = ['top', 'right', 'bottom', 'left'].map(function (s, si) {
           var v = (val[s] === 0 || val[s]) ? val[s] : '';
-          return '<input type="number" data-side="' + s + '" placeholder="' + s.charAt(0).toUpperCase() + '" value="' + v + '">';
+          var ph = opts.ph ? opts.ph[si] : s.charAt(0).toUpperCase();
+          return '<input type="number" data-side="' + s + '" min="0" placeholder="' + ph + '" value="' + v + '">';
         }).join('');
-        var units = ['px', '%', 'rem', 'em'].map(function (u) { return '<option' + ((val.unit || 'px') === u ? ' selected' : '') + '>' + u + '</option>'; }).join('');
+        var units = (opts.units || ['px', '%', 'rem', 'em']).map(function (u) { return '<option' + ((val.unit || 'px') === u ? ' selected' : '') + '>' + u + '</option>'; }).join('');
         return '<div class="draggo-ins-row draggo-ins-col"><span>' + label + '</span>' +
           '<span class="draggo-ins-dim" data-dim="' + key + '">' + inputs + '<select data-unit>' + units + '</select></span></div>';
       };
@@ -4522,19 +5465,27 @@
         widthRow = '<label class="draggo-ins-row draggo-ins-col"><span>' + esc(tr('Container-Name (intern – kein Frontend)')) + '</span>' +
           '<input type="text" id="ins-cname" class="draggo-ins-text" value="' + esc(secObj.title || '') + '" placeholder="z. B. Hero, Footer …"></label>' +
           '<p class="draggo-ins-hint">' + esc(tr('Nur zur Orientierung im Editor/Seitenbaum. Für eine sichtbare Überschrift ein „Überschrift"- oder Text-Element einfügen.')) + '</p>';
+        var cwCur = (w === 'boxed' && l.contWidth && l.contWidth !== 'full') ? 'tok:' + l.contWidth : w;
         widthRow += '<label class="draggo-ins-row"><span>Inhaltsbreite</span><select id="ins-width" class="draggo-ins-select">' +
-          '<option value="full"' + (w === 'full' ? ' selected' : '') + '>Vollbreite</option>' +
-          '<option value="boxed"' + (w === 'boxed' ? ' selected' : '') + '>Boxed (zentriert)</option></select></label>' +
-          '<p class="draggo-hint">Container/Hintergrund immer voll breit. „Boxed" zentriert nur den Inhalt (max. 1140px).</p>' +
+          '<option value="full"' + (cwCur === 'full' ? ' selected' : '') + '>Vollbreite</option>' +
+          '<option value="boxed"' + (cwCur === 'boxed' ? ' selected' : '') + '>Boxed (zentriert, 1140px)</option>' +
+          this.tokensOfType('container').map(function (t) { return '<option value="tok:' + esc(t.token) + '"' + (cwCur === 'tok:' + t.token ? ' selected' : '') + '>' + esc(t.label || t.token) + ' (' + esc(String(t.value).split('|')[0]) + ')</option>'; }).join('') +
+          '</select></label>' +
+          '<p class="draggo-hint">Container/Hintergrund immer voll breit. „Boxed" bzw. eine Containerbreite (Globals) zentriert nur den Inhalt.</p>' +
           '<div class="draggo-ins-row"><span>Inhalt horizontal</span><span class="draggo-ins-aligns">' +
             mkBtn('alignx', 'start', svgIcon('xstart'), l.alignX) + mkBtn('alignx', 'center', svgIcon('xcenter'), l.alignX) + mkBtn('alignx', 'end', svgIcon('xend'), l.alignX) + '</span></div>' +
           '<div class="draggo-ins-row"><span>Inhalt vertikal</span><span class="draggo-ins-aligns">' +
             mkBtn('aligny', 'start', svgIcon('ytop'), l.alignY) + mkBtn('aligny', 'center', svgIcon('ymid'), l.alignY) + mkBtn('aligny', 'end', svgIcon('ybot'), l.alignY) + '</span></div>';
-
+      }
+      // A Wrapper (row-start with preset "wrapper") edits its single column —
+      // it gets the same Display (Flexbox / Grid) options as a container.
+      var wrapOpener = (a.scope === 'col' && this._elemById) ? this._elemById[a.targetId] : null;
+      var isWrapperCol = !!(wrapOpener && wrapOpener.type === 'draggo_row_start' && wrapOpener.gridPreset === 'wrapper');
+      if (a.scope === 'container' || isWrapperCol) {
         // Phase D: container display mode (Flexbox / Grid).
         var opt = function (v, lbl, cur) { return '<option value="' + v + '"' + (String(cur || '') === v ? ' selected' : '') + '>' + lbl + '</option>'; };
         var disp = l.display || '';
-        var gapsC = [['', 'Standard'], ['none', 'Kein'], ['xs', 'XS'], ['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL']];
+        var gapsC = [['', 'Standard'], ['none', 'Kein'], ['xs', 'XS'], ['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL'], ['custom', 'Benutzerdefiniert']];
         widthRow += '<label class="draggo-ins-row"><span>Anzeige</span><select id="ins-display" class="draggo-ins-select">' +
           opt('', 'Standard (Spalte)', disp) + opt('flex', 'Flexbox', disp) + opt('grid', 'Grid', disp) + '</select></label>';
         if (disp === 'flex') {
@@ -4547,11 +5498,11 @@
             '<label class="draggo-ins-row"><span>Umbruch</span><select id="ins-fwrap" class="draggo-ins-select">' +
               opt('nowrap', 'Kein Umbruch', l.flexWrap) + opt('wrap', 'Umbruch', l.flexWrap) + '</select></label>' +
             '<label class="draggo-ins-row"><span>Abstand (gap)</span><select id="ins-dgap" class="draggo-ins-select">' +
-              gapsC.map(function (g) { return opt(g[0], g[1], l.gap); }).join('') + '</select></label>';
+              gapsC.map(function (g) { return opt(g[0], g[1], l.gap); }).join('') + '</select></label>' + (l.gap === 'custom' ? '<label class="draggo-ins-row"><span>' + esc(tr('Eigener Abstand')) + '</span><input type="text" id="ins-dgap-custom" class="draggo-ins-text" placeholder="z. B. 24px / 2rem" value="' + esc(l.gapCustom || '') + '"></label>' : '');
         } else if (disp === 'grid') {
           widthRow += '<label class="draggo-ins-row"><span>Spalten</span><input type="number" id="ins-gcols" class="draggo-ins-num" min="1" max="12" value="' + (parseInt(l.gridColumns, 10) || 2) + '"></label>' +
             '<label class="draggo-ins-row"><span>Abstand (gap)</span><select id="ins-dgap" class="draggo-ins-select">' +
-              gapsC.map(function (g) { return opt(g[0], g[1], l.gap); }).join('') + '</select></label>';
+              gapsC.map(function (g) { return opt(g[0], g[1], l.gap); }).join('') + '</select></label>' + (l.gap === 'custom' ? '<label class="draggo-ins-row"><span>' + esc(tr('Eigener Abstand')) + '</span><input type="text" id="ins-dgap-custom" class="draggo-ins-text" placeholder="z. B. 24px / 2rem" value="' + esc(l.gapCustom || '') + '"></label>' : '');
         }
       }
 
@@ -4582,10 +5533,24 @@
           '<label class="draggo-ins-row draggo-ins-col"><span>Struktur · Tablet (≥768px)</span><select id="ins-struct-tablet" class="draggo-ins-select">' + bpOpts(curTablet, 'Wie Desktop') + '</select></label>' +
           '<label class="draggo-ins-row draggo-ins-col"><span>Struktur · Mobil (&lt;768px)</span><select id="ins-struct-mobile" class="draggo-ins-select">' + bpOpts(curMobile, 'Untereinander (1-spaltig)') + '</select></label>' +
           '<p class="draggo-hint">Desktop bestimmt die Spaltenanzahl. Tablet/Mobil verteilen dieselben Spalten neu (z. B. Desktop 3 → Tablet 2 → Mobil 1).</p>';
-        var gaps = [['', 'Standard'], ['none', 'Kein'], ['xs', 'XS'], ['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL']];
+        var rw = String(l.contWidth || '');
+        gapRow += '<label class="draggo-ins-row"><span>' + esc(tr('Reihen-Breite')) + '</span><select id="ins-rwidth" class="draggo-ins-select">' +
+          '<option value="">' + esc(tr('Standard (Theme-Container)')) + '</option>' +
+          '<option value="full"' + (rw === 'full' ? ' selected' : '') + '>' + esc(tr('Volle Breite')) + '</option>' +
+          this.tokensOfType('container').map(function (t) { return '<option value="' + esc(t.token) + '"' + (rw === t.token ? ' selected' : '') + '>' + esc(t.label || t.token) + ' (' + esc(String(t.value).split('|').filter(Boolean).join(' / ')) + ')</option>'; }).join('') +
+          '</select></label>' +
+          (this.tokensOfType('container').length ? '' : '<p class="draggo-hint">' + esc(tr('Eigene Breiten unter Globals → Neuen Wert anlegen → Containerbreite.')) + '</p>');
+        var gaps = [['', 'Standard'], ['none', 'Kein'], ['xs', 'XS'], ['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL'], ['custom', 'Benutzerdefiniert']];
         gapRow += '<label class="draggo-ins-row"><span>Spalten-Abstand (gap)</span><select id="ins-gap" class="draggo-ins-select">' +
           gaps.map(function (g) { return '<option value="' + g[0] + '"' + (String(l.gap || '') === g[0] ? ' selected' : '') + '>' + g[1] + '</option>'; }).join('') +
-          '</select></label>';
+          '</select></label>' + (l.gap === 'custom' ? '<label class="draggo-ins-row"><span>' + esc(tr('Eigener Abstand')) + '</span><input type="text" id="ins-gap-custom" class="draggo-ins-text" placeholder="z. B. 24px / 2rem" value="' + esc(l.gapCustom || '') + '"></label>' : '');
+        // Slider: columns become slides (arrows, dots, optional auto-play).
+        var slOpt = function (v, label, cur) { return '<option value="' + v + '"' + (String(cur || '') === String(v) ? ' selected' : '') + '>' + esc(tr(label)) + '</option>'; };
+        gapRow += '<label class="draggo-ins-row"><span>' + esc(tr('Slider (Spalten als Slides)')) + '</span><select id="ins-slider" class="draggo-ins-select">' + slOpt('', 'Aus', l.slider) + slOpt('1', 'An', l.slider) + '</select></label>';
+        if (l.slider) {
+          gapRow += '<label class="draggo-ins-row"><span>' + esc(tr('Sichtbare Slides')) + '</span><select id="ins-slider-per" class="draggo-ins-select">' + slOpt('', 'Standard', l.sliderPer) + [1, 2, 3, 4, 5, 6].map(function (n) { return slOpt(n, String(n), l.sliderPer); }).join('') + '</select></label>' +
+            '<label class="draggo-ins-row"><span>' + esc(tr('Automatisch weiter')) + '</span><select id="ins-slider-auto" class="draggo-ins-select">' + slOpt('', 'Aus', l.sliderAuto) + [3, 5, 7, 10].map(function (n) { return slOpt(n, n + ' s', l.sliderAuto); }).join('') + '</select></label>';
+        }
         }
       }
 
@@ -4605,8 +5570,10 @@
         '<label class="draggo-ins-row"><span>Rahmen-Stil</span><select id="ins-bstyle" class="draggo-ins-select">' +
           bStyles.map(function (o) { return '<option value="' + o[0] + '"' + ((l.borderStyle || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
         '<label class="draggo-ins-row"><span>Rahmen-Breite (px)</span><input type="number" id="ins-bwidth" class="draggo-ins-num" min="0" max="50" value="' + (parseInt(l.borderWidth, 10) || '') + '"></label>' +
+        dimRow('Rahmen-Breite je Seite (oben/rechts/unten/links)', 'borderWidthBox', l.borderWidthBox, { units: ['px'] }) +
         '<div class="draggo-ins-row"><span>Rahmen-Farbe</span><span id="ins-bcolor-host"></span></div>' +
         '<label class="draggo-ins-row"><span>Eckenradius (px)</span><input type="number" id="ins-bradius" class="draggo-ins-num" min="0" max="400" value="' + (parseInt(l.borderRadius, 10) || '') + '"></label>' +
+        dimRow('Eckenradius je Ecke (oben-links/oben-rechts/unten-rechts/unten-links)', 'borderRadiusBox', l.borderRadiusBox, { units: ['px', '%'], ph: ['TL', 'TR', 'BR', 'BL'] }) +
         '<label class="draggo-ins-row"><span>Schatten</span><select id="ins-bshadow" class="draggo-ins-select">' +
           bShadows.map(function (o) { return '<option value="' + o[0] + '"' + ((l.boxShadow || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>';
 
@@ -4664,7 +5631,7 @@
           '<p class="draggo-hint">Video läuft stumm in Schleife (Autoplay). Tipp: kleine, komprimierte Datei.</p>'
         ) : '') +
         (l.bgMedia === 'slider' ? (
-          '<div class="draggo-ins-row draggo-ins-col"><span>Bilder (' + ((l.bgSlides && l.bgSlides.length) || 0) + ')</span>' +
+          '<div class="draggo-ins-row draggo-ins-col"><span>' + tr('Bilder') + ' (' + ((l.bgSlides && l.bgSlides.length) || 0) + ')</span>' +
           '<span class="draggo-ins-color"><button type="button" id="ins-bgslides-pick" class="draggo-file-pick">Bilder wählen …</button>' +
           '<button type="button" id="ins-bgslides-clear" title="leeren">✕</button></span></div>' +
           '<label class="draggo-ins-row"><span>Intervall (ms)</span><input type="number" id="ins-bgslide-int" class="draggo-ins-num" min="1000" max="20000" step="500" value="' + (parseInt(l.bgSlideInterval, 10) || 5000) + '"></label>' +
@@ -4730,10 +5697,14 @@
         txtR('ins-maxh', 'Max-Höhe', l.maxHeight, 'keine') +
         '<label class="draggo-ins-row"><span>Deckkraft (0–1)</span><input type="number" id="ins-opacity" class="draggo-ins-num" min="0" max="1" step="0.05" value="' + (l.opacity != null && l.opacity !== '' ? l.opacity : '') + '"></label>';
 
+      var ovOpts = [['', 'Standard'], ['visible', 'Sichtbar (visible)'], ['hidden', 'Abschneiden (hidden)'], ['clip', 'Hart abschneiden (clip)'], ['auto', 'Scrollen bei Bedarf (auto)'], ['scroll', 'Immer scrollen (scroll)']];
       var posGroup =
         selR('ins-position', 'Position', [['', 'Standard'], ['relative', 'Relativ'], ['absolute', 'Absolut'], ['fixed', 'Fixiert'], ['sticky', 'Klebend']], l.position) +
         (l.position ? (txtR('ins-postop', 'Oben', l.posTop, 'z. B. 0 / 10px') + txtR('ins-posright', 'Rechts', l.posRight, '') + txtR('ins-posbottom', 'Unten', l.posBottom, '') + txtR('ins-posleft', 'Links', l.posLeft, '')) : '') +
         numR('ins-zindex', 'Z-Index', l.zIndex != null ? l.zIndex : '', -999, 9999) +
+        selR('ins-overflow', 'Überlauf (overflow)', ovOpts, l.overflow) +
+        selR('ins-overflowx', 'Überlauf X', ovOpts, l.overflowX) +
+        selR('ins-overflowy', 'Überlauf Y', ovOpts, l.overflowY) +
         numR('ins-rotate', 'Drehung (°)', l.transformRotate != null ? l.transformRotate : '', -360, 360) +
         numR('ins-scale', 'Skalierung (z. B. 1.1)', l.transformScale != null ? l.transformScale : '', 0, 5, 0.05) +
         txtR('ins-translatex', 'Verschieben X', l.transformTranslateX, 'z. B. 10px') +
@@ -4755,7 +5726,15 @@
       var vpBanner = '<div class="draggo-bp-switch draggo-ins-bp">' + vpBtns + '</div><p class="draggo-bp-hint">' + esc(vpHint) + '</p>';
 
       el.innerHTML =
-        '<h2>' + (titles[a.scope] || 'Layout') + '</h2>' +
+        '<h2>' + (isWrapperCol ? 'Wrapper-Layout' : (titles[a.scope] || 'Layout')) + '</h2>' +
+        // Name the exact target so it's clear WHICH container/row/column is edited.
+        '<p class="draggo-ins-target">' + esc((function (self) {
+          var sec = self.section(a.sectionId) || {};
+          var cname = (sec.title || tr('Container')) + ' #' + a.sectionId;
+          if (a.scope === 'row') return cname + ' › ' + tr('Reihe') + ' #' + a.targetId;
+          if (a.scope === 'col') return cname + ' › ' + (isWrapperCol ? 'Wrapper' : tr('Spalte')) + ' #' + a.targetId;
+          return cname;
+        })(this)) + '</p>' +
         vpBanner +
         accGroup('Layout & Struktur', true, widthRow + gapRow + alignBlock) +
         accGroup('Hintergrund', false, bgGroup) +
@@ -4866,7 +5845,7 @@
           });
           if (any) L[key] = obj; else delete L[key];
           // Drop the legacy scale value so it can't override the per-side box.
-          delete L[key === 'paddingBox' ? 'padding' : 'margin'];
+          if (key === 'paddingBox') delete L.padding; else if (key === 'marginBox') delete L.margin;
           save(L);
         });
       });
@@ -4895,7 +5874,13 @@
       var bcHost = el.querySelector('#ins-bcolor-host');
       if (bcHost) { var bcCtrl = colorControl(l.borderColor, colorTok, function () { var L = cur(); var v = bcCtrl.get(); if (v) L.borderColor = v; else delete L.borderColor; save(L); }); bcHost.appendChild(bcCtrl.el); }
       var widthSel = el.querySelector('#ins-width');
-      if (widthSel) widthSel.addEventListener('change', function (e) { var L = cur(); L.width = e.target.value; saveR(L); });
+      if (widthSel) widthSel.addEventListener('change', function (e) {
+        var L = cur(); var v = e.target.value;
+        if (v.indexOf('tok:') === 0) { L.width = 'boxed'; L.contWidth = v.slice(4); } else { L.width = v; delete L.contWidth; }
+        saveR(L);
+      });
+      var rwSel = el.querySelector('#ins-rwidth');
+      if (rwSel) rwSel.addEventListener('change', function (e) { var L = cur(); if (e.target.value) L.contWidth = e.target.value; else delete L.contWidth; saveR(L); });
       var gapSel = el.querySelector('#ins-gap');
       if (gapSel) gapSel.addEventListener('change', function (e) { var L = cur(); if (e.target.value) L.gap = e.target.value; else delete L.gap; saveR(L); });
       // Restructure a row's column layout (preset). Reloads on apply.
@@ -4925,18 +5910,31 @@
       // Opt-in: convert a recognised foreign theme grid into Draggo wrappers.
       var convBtn = el.querySelector('#ins-convert-grid');
       if (convBtn) convBtn.addEventListener('click', function () {
-        if (!window.confirm(tr('In Draggo-Grid umwandeln? Das Frontend nutzt danach Draggos Grid — die Theme-Grid-Darstellung entfällt.'))) return;
-        convBtn.disabled = true;
-        self.api('/element/' + a.targetId + '/convert-grid', 'POST', {}).then(function () {
-          self.toast(tr('Umgewandelt.'));
-          self.loadContent();
-        }, function (err) { convBtn.disabled = false; self.fail(err); });
+        dgConfirm(tr('In Draggo-Grid umwandeln? Das Frontend nutzt danach Draggos Grid — die Theme-Grid-Darstellung entfällt.')).then(function (ok) {
+          if (!ok) return;
+          convBtn.disabled = true;
+          self.api('/element/' + a.targetId + '/convert-grid', 'POST', {}).then(function () {
+            self.toast(tr('Umgewandelt.'));
+            self.loadContent();
+          }, function (err) { convBtn.disabled = false; self.fail(err); });
+        });
       });
       // Phase D: container display-mode wiring.
       var dispSel = el.querySelector('#ins-display');
       if (dispSel) dispSel.addEventListener('change', function (e) { var L = cur(); if (e.target.value) L.display = e.target.value; else delete L.display; saveR(L); });
       var bind = function (id, key) { var n = el.querySelector(id); if (n) n.addEventListener('change', function (e) { var L = cur(); var v = e.target.value; if (v) L[key] = v; else delete L[key]; saveR(L); }); };
       bind('#ins-fdir', 'flexDirection'); bind('#ins-fjustify', 'flexJustify'); bind('#ins-falign', 'flexAlign'); bind('#ins-fwrap', 'flexWrap'); bind('#ins-dgap', 'gap');
+      bind('#ins-slider', 'slider'); bind('#ins-slider-per', 'sliderPer'); bind('#ins-slider-auto', 'sliderAuto');
+      // "Custom" gap value: number alone → px; accepted units px/rem/em/%/vw.
+      ['#ins-dgap-custom', '#ins-gap-custom'].forEach(function (id) {
+        var n = el.querySelector(id); if (!n) return;
+        n.addEventListener('change', function () {
+          var L = cur(); var v = n.value.trim().replace(/\s+/g, '');
+          if (/^\d+(\.\d+)?$/.test(v)) v += 'px';
+          if (/^\d+(\.\d+)?(px|rem|em|%|vw)$/.test(v)) { L.gapCustom = v; n.value = v; } else { delete L.gapCustom; }
+          saveR(L);
+        });
+      });
       var gcols = el.querySelector('#ins-gcols');
       if (gcols) gcols.addEventListener('change', function (e) { var L = cur(); var n = parseInt(e.target.value, 10); if (n >= 1 && n <= 12) L.gridColumns = n; else delete L.gridColumns; saveR(L); });
       el.querySelector('#ins-class').addEventListener('change', function (e) { var L = cur(); var v = e.target.value.trim(); if (v) L.cssClass = v; else delete L.cssClass; save(L); });
@@ -4960,6 +5958,7 @@
       bindNumK('#ins-fontsize', 'fontSize', function (r) { return parseInt(r, 10); });
       bindSelK('#ins-fontweight', 'fontWeight'); bindSelK('#ins-texttransform', 'textTransform'); bindSelK('#ins-fontstyle', 'fontStyle');
       bindSelK('#ins-textdeco', 'textDecoration'); bindSelK('#ins-textshadow', 'textShadow'); bindSelK('#ins-position', 'position');
+      bindSelK('#ins-overflow', 'overflow'); bindSelK('#ins-overflowx', 'overflowX'); bindSelK('#ins-overflowy', 'overflowY');
       bindNumK('#ins-lineheight', 'lineHeight', function (r) { return parseFloat(r); });
       bindNumK('#ins-letterspacing', 'letterSpacing', function (r) { return parseFloat(r); });
       bindNumK('#ins-opacity', 'opacity', function (r) { return parseFloat(r); });
@@ -5089,17 +6088,65 @@
     return ids;
   }
 
+  /** Nodes a drop can be positioned against: element chips AND nested rows. */
+  var POSITIONABLE = ':scope > .draggo-item:not(.is-dragging), :scope > .draggo-row:not(.is-dragging)';
+
+  /**
+   * The tl_content id to insert AFTER, for one positionable node. A row spans
+   * several rows in the table, so the one to land behind is its stop marker —
+   * using the row's start id would drop the new element INTO the row.
+   */
+  function nodeAfterId(node) {
+    if (!node) return null;
+    if (node.classList.contains('draggo-item') && node.dataset.id) return parseInt(node.dataset.id, 10);
+    if (node.classList.contains('draggo-row') && node.dataset.stopId) return parseInt(node.dataset.stopId, 10);
+    return null;
+  }
+
+  /**
+   * Column placeholders for a two-column repeater, taken from the field's own
+   * label: every pairs field names its columns there, e.g. "Videos (Titel /
+   * URL)" or "Schritte (Titel / Text)". They used to be hardcoded as
+   * "Begriff / Beschreibung", so the video playlist asked for a term and a
+   * description. Fields without that suffix keep the generic pair.
+   */
+  function pairPlaceholders(f) {
+    var m = /\(([^()/]+)\/([^()/]+)\)\s*$/.exec((f && f.label) || '');
+
+    return m ? [m[1].trim(), m[2].trim()] : ['Begriff', 'Beschreibung'];
+  }
+
+  /**
+   * Apply the DCA's own length limit to a field input.
+   *
+   * Contao caps e.g. tl_content.headline at 200 over a varchar(255). Without
+   * this the editor accepted any length, the column did not, and the user got
+   * a raw "Data too long for column" error with their edit lost.
+   */
+  function capLength(input, f) {
+    if (f && f.maxlength > 0) input.maxLength = f.maxlength;
+  }
+
   function dropAfterId(list, beforeNode, openerId) {
+    var node = null;
     if (beforeNode) {
-      var prev = beforeNode.previousElementSibling;
-      return prev && prev.dataset.id ? parseInt(prev.dataset.id, 10) : openerId;
+      node = beforeNode.previousElementSibling;
+    } else {
+      // Dropped past the end: take the last positionable node, skipping chrome
+      // such as the "empty container" hint.
+      var kids = list.children;
+      for (var i = kids.length - 1; i >= 0 && node === null; i--) {
+        if (kids[i].classList.contains('draggo-item') || kids[i].classList.contains('draggo-row')) node = kids[i];
+      }
     }
-    var items = list.querySelectorAll(':scope > .draggo-item');
-    return items.length ? parseInt(items[items.length - 1].dataset.id, 10) : openerId;
+    var id = nodeAfterId(node);
+    return (id === null || isNaN(id)) ? openerId : id;
   }
 
   function afterElement(list, y) {
-    var items = Array.prototype.slice.call(list.querySelectorAll(':scope > .draggo-item:not(.is-dragging)'));
+    // Rows count too: a column ending in a nested row used to have no node
+    // below the pointer, so a drop under the row was inserted above it.
+    var items = Array.prototype.slice.call(list.querySelectorAll(POSITIONABLE));
     var closest = { offset: Number.NEGATIVE_INFINITY, node: null };
     items.forEach(function (node) {
       var box = node.getBoundingClientRect();
@@ -5126,48 +6173,51 @@
     return div.innerHTML;
   }
 
-  // Reusable colour control: picker + alpha (RGBA) + editable hex + clear
-  // (= transparent) + optional global-colour token dropdown. Default = unset
-  // (transparent). Value out = #rrggbb / #rrggbbaa / var(--bld-color-…) / undefined.
+  // Reusable colour control: picker + alpha (RGBA) + editable hex + reset +
+  // optional global-colour token dropdown. Empty / ✕ = unset (the element's own
+  // default, e.g. a button's blue); typing "transparent" stores real transparency.
+  // Value out = #rrggbb / #rrggbbaa / transparent / var(--bld-color-…) / undefined.
   function colorControl(val, tokens, onChange) {
     tokens = tokens || [];
     var isVar = typeof val === 'string' && val.indexOf('var(--bld-') === 0;
-    var hex6 = (val && !isVar) ? String(val).slice(0, 7) : '#000000';
-    var aPct = (val && !isVar && String(val).length === 9) ? Math.round(parseInt(String(val).slice(7, 9), 16) / 255 * 100) : 100;
-    var set = !!val && !isVar;
+    var isT = val === 'transparent';
+    var hex6 = (val && !isVar && !isT) ? String(val).slice(0, 7) : '#000000';
+    var aPct = (val && !isVar && !isT && String(val).length === 9) ? Math.round(parseInt(String(val).slice(7, 9), 16) / 255 * 100) : 100;
+    var set = !!val && !isVar && !isT;
     var a2 = function (p) { var h = Math.round(p / 100 * 255).toString(16); return h.length < 2 ? '0' + h : h; };
 
     var wrap = document.createElement('span'); wrap.className = 'draggo-ins-color';
     var cc = document.createElement('input'); cc.type = 'color'; cc.value = hex6;
     var av = document.createElement('input'); av.type = 'range'; av.min = '0'; av.max = '100'; av.value = aPct; av.className = 'draggo-ins-alpha'; av.title = 'Deckkraft (Alpha)';
-    var ht = document.createElement('input'); ht.type = 'text'; ht.className = 'draggo-ins-hex'; ht.placeholder = 'transparent';
-    var cx = document.createElement('button'); cx.type = 'button'; cx.textContent = '✕'; cx.title = 'transparent';
+    var ht = document.createElement('input'); ht.type = 'text'; ht.className = 'draggo-ins-hex'; ht.placeholder = DRAGGO_LANG === 'de' ? 'Standard' : 'Default';
+    var cx = document.createElement('button'); cx.type = 'button'; cx.textContent = '✕'; cx.title = DRAGGO_LANG === 'de' ? 'Zurücksetzen (Standard)' : 'Reset (default)';
     var tk = null;
     var norm = function () { var a = parseInt(av.value, 10); return a >= 100 ? cc.value : (cc.value + a2(a)); };
-    ht.value = set ? norm() : '';
+    ht.value = isT ? 'transparent' : (set ? norm() : '');
     var fire = function () { if (onChange) onChange(); };
-    cc.addEventListener('input', function () { set = true; if (tk) tk.value = ''; ht.value = norm(); fire(); });
-    av.addEventListener('input', function () { set = true; if (tk) tk.value = ''; ht.value = norm(); fire(); });
+    cc.addEventListener('input', function () { set = true; isT = false; if (tk) tk.value = ''; ht.value = norm(); fire(); });
+    av.addEventListener('input', function () { set = true; isT = false; if (tk) tk.value = ''; ht.value = norm(); fire(); });
     ht.addEventListener('input', function () {
       var v = ht.value.trim();
-      if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(v)) {
-        set = true; if (tk) tk.value = '';
+      if (v.toLowerCase() === 'transparent') { isT = true; set = false; if (tk) tk.value = ''; }
+      else if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(v)) {
+        set = true; isT = false; if (tk) tk.value = '';
         if (v.length >= 7) cc.value = v.slice(0, 7);
         av.value = (v.length === 9) ? Math.round(parseInt(v.slice(7, 9), 16) / 255 * 100) : 100;
-      } else if (v === '') { set = false; }
+      } else if (v === '') { set = false; isT = false; }
       fire();
     });
-    cx.addEventListener('click', function () { set = false; ht.value = ''; cc.value = '#000000'; av.value = 100; if (tk) tk.value = ''; fire(); });
+    cx.addEventListener('click', function () { set = false; isT = false; ht.value = ''; cc.value = '#000000'; av.value = 100; if (tk) tk.value = ''; fire(); });
 
     wrap.appendChild(cc); wrap.appendChild(av); wrap.appendChild(ht); wrap.appendChild(cx);
     if (tokens.length) {
       tk = document.createElement('select'); tk.className = 'draggo-ins-select draggo-tok-pick';
       var o0 = document.createElement('option'); o0.value = ''; o0.textContent = '—'; tk.appendChild(o0);
       tokens.forEach(function (t) { var op = document.createElement('option'); op.value = 'var(--bld-color-' + t.token + ')'; op.textContent = t.label || t.token; if (isVar && val === op.value) op.selected = true; tk.appendChild(op); });
-      tk.addEventListener('change', function () { if (tk.value) { set = false; } fire(); });
+      tk.addEventListener('change', function () { if (tk.value) { set = false; isT = false; } fire(); });
       wrap.appendChild(tk);
     }
-    return { el: wrap, get: function () { if (tk && tk.value) return tk.value; return set ? norm() : undefined; } };
+    return { el: wrap, get: function () { if (tk && tk.value) return tk.value; if (isT) return 'transparent'; return set ? norm() : undefined; } };
   }
 
   // True when a field value carries no content (per widget shape).
@@ -5180,8 +6230,8 @@
     if (widget === 'table') {
       return !(Array.isArray(val) && val.some(function (r) { return Array.isArray(r) && r.some(function (c) { return String(c).trim() !== ''; }); }));
     }
-    if (widget === 'pairs' || widget === 'iconpairs' || widget === 'accitems') {
-      return !(Array.isArray(val) && val.some(function (p) { return (p && (String(p.key).trim() !== '' || String(p.value).trim() !== '')); }));
+    if (widget === 'pairs' || widget === 'iconpairs' || widget === 'accitems' || widget === 'details') {
+      return !(Array.isArray(val) && val.some(function (p) { return (p && (String(p.key).trim() !== '' || String(p.value).trim() !== '' || String(p.note || '').trim() !== '')); }));
     }
     return String(val).trim() === '';
   }
@@ -5276,10 +6326,10 @@
 
     btn('•', 'Liste', function () { cmd('insertUnorderedList'); });
     btn('1.', 'Nummerierte Liste', function () { cmd('insertOrderedList'); });
-    btn('⯇', 'Links', function () { cmd('justifyLeft'); });
-    btn('≡', 'Zentriert', function () { cmd('justifyCenter'); });
-    btn('⯈', 'Rechts', function () { cmd('justifyRight'); });
-    btn('🔗', 'Link', function () { var u = window.prompt('URL:'); if (u) cmd('createLink', u); });
+    btn('⯇', DRAGGO_LANG === 'de' ? 'Links' : 'Align left', function () { cmd('justifyLeft'); });
+    btn('≡', DRAGGO_LANG === 'de' ? 'Zentriert' : 'Centre', function () { cmd('justifyCenter'); });
+    btn('⯈', DRAGGO_LANG === 'de' ? 'Rechts' : 'Align right', function () { cmd('justifyRight'); });
+    btn('🔗', 'Link', function () { var u = window.prompt(tr('URL:')); if (u) cmd('createLink', u); });
     btn('⌫', 'Format entfernen', function () { cmd('removeFormat'); });
 
     el.appendChild(bar);

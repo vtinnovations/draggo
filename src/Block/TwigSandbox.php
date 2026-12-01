@@ -18,6 +18,7 @@ use Twig\Extension\SandboxExtension;
 use Twig\Loader\ArrayLoader;
 use Twig\Sandbox\SecurityError;
 use Twig\Sandbox\SecurityPolicy;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Isolated, sandboxed Twig environment for AI-generated block templates. The
@@ -65,13 +66,16 @@ final class TwigSandbox
         try {
             $env = $this->env();
             $tpl = $env->createTemplate($template);
-            $tpl->render(['fields' => $sampleFields]);
+            $output = $tpl->render(['fields' => $sampleFields]);
+            if (\strlen($output) > 1_000_000) {
+                return Lang::t('err_tpl_too_large');
+            }
 
             return null;
         } catch (SecurityError $e) {
-            return 'Nicht erlaubtes Konstrukt im Template: ' . $e->getMessage();
+            return Lang::t('err_tpl_forbidden', $e->getMessage());
         } catch (\Throwable $e) {
-            return 'Template-Fehler: ' . $e->getMessage();
+            return Lang::t('err_tpl_error', $e->getMessage());
         }
     }
 

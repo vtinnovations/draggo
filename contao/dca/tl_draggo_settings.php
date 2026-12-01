@@ -30,7 +30,7 @@ $GLOBALS['TL_DCA']['tl_draggo_settings'] = [
     ],
     'list' => [
         'sorting'    => ['mode' => 1, 'fields' => ['id']],
-        'label'      => ['fields' => ['id'], 'format' => 'Draggo-Einstellungen'],
+        'label'      => ['fields' => ['id'], 'format' => $GLOBALS['TL_LANG']['tl_draggo_settings']['list_label'] ?? 'Draggo-Einstellungen'],
         'operations' => [
             'edit' => ['href' => 'act=edit', 'icon' => 'edit.svg'],
         ],

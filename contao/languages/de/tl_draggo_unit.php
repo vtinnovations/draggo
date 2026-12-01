@@ -20,3 +20,8 @@ $GLOBALS['TL_LANG']['tl_draggo_unit']['types'] = [
 
 $GLOBALS['TL_LANG']['tl_draggo_unit']['draggo'] = ['Inhalt bearbeiten', 'Inhalt dieser Einheit mit Draggo bearbeiten'];
 $GLOBALS['TL_LANG']['tl_draggo_unit']['new']     = ['Neue Einheit', 'Eine neue Draggo-Einheit anlegen'];
+
+$GLOBALS['TL_LANG']['tl_draggo_unit']['delete_confirm'] = 'Wirklich löschen?';
+
+$GLOBALS['TL_LANG']['tl_draggo_unit']['roots'] = ['Seitenbäume', 'Einheit nur in den gewählten Website-Startpunkten ausgeben. Leer = in allen.'];
+$GLOBALS['TL_LANG']['tl_draggo_unit']['scope_legend'] = 'Anzeigebereich';

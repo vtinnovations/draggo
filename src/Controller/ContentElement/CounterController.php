@@ -31,8 +31,21 @@ class CounterController extends AbstractDraggoElementController
 
     protected function getResponse(FragmentTemplate $template, ContentModel $model, Request $request): Response
     {
-        $end = (int) ($model->draggo_counter_end ?? 0);
-        $start = (int) ($model->draggo_counter_start ?? 0);
+        // Decimal-capable (e.g. 99.4); legacy int columns still read fine.
+        $num = static function (mixed $v): string {
+            $v = str_replace(',', '.', trim((string) $v));
+
+            return preg_match('/^-?\d{1,12}(\.\d{1,6})?$/', $v) === 1 ? $v : '0';
+        };
+        $endRaw = $num($model->draggo_counter_end ?? 0);
+        $startRaw = $num($model->draggo_counter_start ?? 0);
+        $dec = max(
+            str_contains($endRaw, '.') ? \strlen(substr($endRaw, (int) strpos($endRaw, '.') + 1)) : 0,
+            str_contains($startRaw, '.') ? \strlen(substr($startRaw, (int) strpos($startRaw, '.') + 1)) : 0,
+        );
+        $start = (float) $startRaw;
+        $startTxt = number_format($start, $dec, '.', '');
+        $label = trim((string) ($model->draggo_counter_label ?? ''));
         $dur = (int) ($model->draggo_counter_duration ?? 2000);
         $dur = ($dur >= 100 && $dur <= 10000) ? $dur : 2000;
         $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -42,10 +55,11 @@ class CounterController extends AbstractDraggoElementController
         [$idAttr, $cls] = $this->draggoScope($model);
 
         return new Response(
-            '<div class="' . trim('draggo-counter ' . $cls) . '"' . $idAttr . ' data-start="' . $start . '" data-end="' . $end . '" data-dur="' . $dur . '">'
+            '<div class="' . trim('draggo-counter ' . $cls) . '"' . $idAttr . ' data-start="' . $e($startRaw) . '" data-end="' . $e($endRaw) . '" data-dec="' . $dec . '" data-dur="' . $dur . '">'
             . ($prefix !== '' ? '<span class="draggo-counter-prefix">' . $prefix . '</span>' : '')
-            . '<span class="draggo-counter-num">' . $start . '</span>'
+            . '<span class="draggo-counter-num">' . $startTxt . '</span>'
             . ($suffix !== '' ? '<span class="draggo-counter-suffix">' . $suffix . '</span>' : '')
+            . ($label !== '' ? '<span class="draggo-counter-label">' . $e($label) . '</span>' : '')
             . '</div>',
         );
     }

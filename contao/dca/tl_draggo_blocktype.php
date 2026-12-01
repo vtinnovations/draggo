@@ -54,7 +54,7 @@ $GLOBALS['TL_DCA']['tl_draggo_blocktype'] = [
             'delete' => [
                 'href'       => 'act=delete',
                 'icon'       => 'delete.svg',
-                'attributes' => 'onclick="if(!confirm(\'Element-Typ wirklich löschen? Platzierte Instanzen rendern dann nicht mehr.\'))return false;"',
+                'attributes' => 'onclick="if(!confirm(\'' . ($GLOBALS['TL_LANG']['tl_draggo_blocktype']['delete_confirm'] ?? 'Element-Typ wirklich löschen? Platzierte Instanzen rendern dann nicht mehr.') . '\'))return false;"',
             ],
             'show' => [
                 'href' => 'act=show',

@@ -41,14 +41,14 @@ final class GoogleFonts
         'Roboto Mono', 'Inconsolata', 'Overpass', 'Signika', 'Maven Pro', 'Catamaran', 'Hind',
     ];
 
-    /** @return array<string,bool> family => true for O(1) lookup */
+    /** @return array<string,string> lowercased family => canonical spelling */
     private static function set(): array
     {
         static $set = null;
         if ($set === null) {
             $set = [];
             foreach (self::FAMILIES as $f) {
-                $set[strtolower($f)] = true;
+                $set[strtolower($f)] = $f;
             }
         }
 
@@ -71,8 +71,47 @@ final class GoogleFonts
             }
             // First family in a stack, stripped of quotes.
             $first = trim(explode(',', $v)[0], " \t\n\r\0\x0B'\"");
-            if ($first !== '' && isset($set[strtolower($first)]) && !\in_array($first, $found, true)) {
-                $found[] = $first;
+            // Google's css2 API is case-sensitive ("figtree" → 400), so always
+            // request the canonical spelling. CSS font-family matching itself is
+            // case-insensitive, so the stored value can stay as typed.
+            $canonical = $set[strtolower($first)] ?? null;
+            if ($canonical !== null && !\in_array($canonical, $found, true)) {
+                $found[] = $canonical;
+            }
+        }
+
+        return $found;
+    }
+
+    /** Local/system and generic families that must never be requested from Google. */
+    private const NOT_GOOGLE = [
+        'arial', 'helvetica', 'georgia', 'times', 'times new roman', 'courier', 'courier new', 'verdana', 'tahoma',
+        'trebuchet ms', 'system-ui', 'sans-serif', 'serif', 'monospace', 'cursive', 'fantasy', 'inherit', 'initial',
+    ];
+
+    /**
+     * Families from global font tokens. A token is an explicit choice, so any
+     * family is loaded — not only the curated list: curated names get their
+     * canonical spelling, others are used as entered (e.g. "Caprasimo").
+     *
+     * @param iterable<string|null> $values token values
+     * @return list<string>
+     */
+    public static function fromTokens(iterable $values): array
+    {
+        $set = self::set();
+        $found = [];
+        foreach ($values as $v) {
+            if (!\is_string($v) || $v === '') {
+                continue;
+            }
+            $first = trim(explode(',', $v)[0], " \t\n\r\0\x0B'\"");
+            if ($first === '' || !preg_match('/^[A-Za-z0-9 ]{2,60}$/', $first) || \in_array(strtolower($first), self::NOT_GOOGLE, true)) {
+                continue;
+            }
+            $family = $set[strtolower($first)] ?? $first;
+            if (!\in_array($family, $found, true)) {
+                $found[] = $family;
             }
         }
 
@@ -104,15 +143,31 @@ final class GoogleFonts
         if ($families === []) {
             return null;
         }
-        $parts = [];
+        // Curated families share one request. Others (from font tokens) get one
+        // request each: Google rejects the WHOLE request if a single family
+        // name is unknown or mis-cased, which would drop every font on the page.
+        $set = self::set();
+        $curated = [];
+        $groups = [];
         foreach ($families as $f) {
-            $parts[] = 'family=' . str_replace(' ', '+', $f) . ':wght@300;400;500;600;700;800;900';
+            $part = 'family=' . str_replace(' ', '+', $f) . ':wght@300;400;500;600;700;800;900';
+            if (isset($set[strtolower($f)])) {
+                $curated[] = $part;
+            } else {
+                $groups[] = [$part];
+            }
+        }
+        if ($curated !== []) {
+            array_unshift($groups, $curated);
         }
 
-        $href = 'https://fonts.googleapis.com/css2?' . implode('&', $parts) . '&display=swap';
+        $html = '<link rel="preconnect" href="https://fonts.googleapis.com">'
+            . '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>';
+        foreach ($groups as $parts) {
+            $href = 'https://fonts.googleapis.com/css2?' . implode('&', $parts) . '&display=swap';
+            $html .= '<link rel="stylesheet" href="' . htmlspecialchars($href, ENT_QUOTES) . '">';
+        }
 
-        return '<link rel="preconnect" href="https://fonts.googleapis.com">'
-            . '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-            . '<link rel="stylesheet" href="' . htmlspecialchars($href, ENT_QUOTES) . '">';
+        return $html;
     }
 }

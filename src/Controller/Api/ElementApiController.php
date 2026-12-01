@@ -25,6 +25,7 @@ use Vtinnovations\Draggo\Exception\InvalidInputException;
 use Vtinnovations\Draggo\Security\InputSanitizer;
 use Vtinnovations\Draggo\Security\RequestGuard;
 use Vtinnovations\Draggo\Unit\UnitContentRenderer;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * JSON API for the editor's element CRUD + reorder + grid structures + the
@@ -47,6 +48,7 @@ final class ElementApiController
         private readonly ContaoFramework $framework,
         private readonly UnitContentRenderer $unitRenderer,
         private readonly \Vtinnovations\Draggo\Component\ComponentStore $components,
+        private readonly \Vtinnovations\Draggo\History\HistoryStore $history,
     ) {
     }
 
@@ -56,11 +58,13 @@ final class ElementApiController
      */
     public function frame(int $id): JsonResponse
     {
-        return $this->safe(function (): JsonResponse {
+        return $this->safe(function () use ($id): JsonResponse {
             $this->boot();
-            $render = function (string $type): string {
+            $page = \Contao\PageModel::findWithDetails($id);
+            $rootId = $page !== null ? (int) $page->rootId : 0;
+            $render = function (string $type) use ($rootId): string {
                 $html = '';
-                foreach ($this->synchronizer->publishedUnitIds($type) as $uid) {
+                foreach ($this->synchronizer->publishedUnitIds($type, $rootId) as $uid) {
                     $html .= $this->unitRenderer->render($uid);
                 }
 
@@ -70,7 +74,7 @@ final class ElementApiController
             return new JsonResponse([
                 'header'       => $render('header'),
                 'footer'       => $render('footer'),
-                'headerSticky' => $this->synchronizer->hasStickyUnit('header'),
+                'headerSticky' => $this->synchronizer->hasStickyUnit('header', $rootId),
             ]);
         });
     }
@@ -172,7 +176,7 @@ final class ElementApiController
             $payload = $this->json($request);
             $source = (int) ($payload['source'] ?? 0);
             if ($source <= 0) {
-                throw new InvalidInputException('Kein Quell-Container angegeben.');
+                throw new InvalidInputException(Lang::t('err_no_source_container'));
             }
             // IDOR guard: the source article must be editable by this user.
             $this->guard->assertCanEditArticle($source);
@@ -297,6 +301,8 @@ final class ElementApiController
             $this->guard->assertCsrf($request);
             $this->assertElementEditable($id);
 
+            // Automatic restore point (deleting a whole row = one point).
+            $this->history->autoBeforeElement($id, Lang::t('history_auto_delete'), time());
             $this->synchronizer->deleteElement($id);
 
             return new JsonResponse(['ok' => true]);
@@ -311,6 +317,7 @@ final class ElementApiController
             $this->boot();
             $this->guard->assertCsrf($request);
             $this->assertElementEditable($id);
+            $this->history->autoBeforeElement($id, Lang::t('history_auto_convert'), time());
             $this->synchronizer->convertForeignRow($id, time());
 
             return new JsonResponse(['ok' => true]);
@@ -323,6 +330,7 @@ final class ElementApiController
             $this->boot();
             $this->guard->assertCsrf($request);
             $this->assertElementEditable($id);
+            $this->history->autoBeforeElement($id, Lang::t('history_auto_restructure'), time());
 
             $payload = $this->json($request);
             $preset = $this->sanitizer->assertValidPreset((string) ($payload['preset'] ?? ''));
@@ -411,9 +419,11 @@ final class ElementApiController
         return $this->safe(function () use ($id, $request): JsonResponse {
             $this->boot();
             $this->guard->assertCsrf($request);
-            // Was CSRF-only: any authenticated backend user could delete a
-            // component without tl_content access. Assert authz + licence.
+            // Was CSRF-only, then tl_content-only — which gated nothing, since
+            // that check never looked at a permission. A component is shared by
+            // the whole site, so deleting one takes the site-wide right.
             $this->guard->assertCanEditContent();
+            $this->guard->assertCanEditGlobals();
             $this->guard->assertFeature(EditionProfile::CAP_LIBRARY);
             $this->components->delete($id);
 
@@ -461,7 +471,7 @@ final class ElementApiController
             $payload = $this->json($request);
             $key = (string) ($payload['template'] ?? '');
             if (!\Vtinnovations\Draggo\Template\SectionTemplates::exists($key)) {
-                throw new InvalidInputException('Unbekannte Vorlage.');
+                throw new InvalidInputException(Lang::t('err_unknown_template'));
             }
             $after = \array_key_exists('after', $payload) && $payload['after'] !== null ? (int) $payload['after'] : null;
 
@@ -594,7 +604,7 @@ final class ElementApiController
         $payload = $this->json($request);
         $source = (int) ($payload['source'] ?? 0);
         if ($source <= 0) {
-            throw new InvalidInputException('Kein Quell-Element angegeben.');
+            throw new InvalidInputException(Lang::t('err_no_source_element'));
         }
         // Pasting (incl. cross-page clipboard) must respect the licence tier.
         $this->guard->assertElementAllowed($this->elementType($source));
@@ -621,7 +631,7 @@ final class ElementApiController
         $payload = $this->json($request);
         $component = (int) ($payload['component'] ?? 0);
         if ($component <= 0) {
-            throw new InvalidInputException('Keine Komponente angegeben.');
+            throw new InvalidInputException(Lang::t('err_no_component'));
         }
         $after = isset($payload['after']) ? (int) $payload['after'] : null;
         if ($after !== null) {
@@ -645,7 +655,7 @@ final class ElementApiController
         $payload = $this->json($request);
         $key = (string) ($payload['template'] ?? '');
         if (!\Vtinnovations\Draggo\Template\SectionTemplates::exists($key)) {
-            throw new InvalidInputException('Unbekannte Vorlage.');
+            throw new InvalidInputException(Lang::t('err_unknown_template'));
         }
         $after = isset($payload['after']) ? (int) $payload['after'] : null;
         if ($after !== null) {
@@ -654,6 +664,7 @@ final class ElementApiController
 
         // Trusted, server-defined element tree — never client data.
         $items = \Vtinnovations\Draggo\Template\SectionTemplates::items($key);
+        $this->history->autoBefore($pid, $ptable, Lang::t('history_auto_template'), time());
         $newId = $this->synchronizer->insertTree($items, $pid, $ptable, $after, time());
 
         return new JsonResponse(['id' => $newId], Response::HTTP_CREATED);

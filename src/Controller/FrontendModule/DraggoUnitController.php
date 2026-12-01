@@ -19,8 +19,6 @@ use Contao\ModuleModel;
 use Contao\Template;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Vtinnovations\Draggo\Settings\EditionProfile;
-use Vtinnovations\Draggo\Settings\EditionResolver;
 use Vtinnovations\Draggo\Unit\UnitContentRenderer;
 
 /**
@@ -33,17 +31,13 @@ class DraggoUnitController extends AbstractFrontendModuleController
 {
     public function __construct(
         private readonly UnitContentRenderer $renderer,
-        private readonly EditionResolver $edition,
     ) {
     }
 
     protected function getResponse(Template $template, ModuleModel $model, Request $request): Response
     {
-        // Units are a paid feature; an expired licence keeps rendering them.
-        if (!$this->edition->profile()->allows(EditionProfile::CAP_LIBRARY)) {
-            return new Response('');
-        }
-
+        // Rendering a unit is never licence-gated (only editing is), so the
+        // header/footer of the live site survive an inactive licence.
         // Return the rendered unit directly — avoids any module-template
         // resolution issue and keeps our own .draggo-unit wrapper.
         return new Response($this->renderer->render((int) $model->draggo_unit));

@@ -15,8 +15,6 @@ namespace Vtinnovations\Draggo\EventListener;
 
 use Contao\CoreBundle\DependencyInjection\Attribute\AsHook;
 use Vtinnovations\Draggo\Editor\ContentSynchronizer;
-use Vtinnovations\Draggo\Settings\EditionProfile;
-use Vtinnovations\Draggo\Settings\EditionResolver;
 use Vtinnovations\Draggo\Unit\UnitContentRenderer;
 
 /**
@@ -32,34 +30,39 @@ final class FrontendInjectListener
     public function __construct(
         private readonly ContentSynchronizer $synchronizer,
         private readonly UnitContentRenderer $renderer,
-        private readonly EditionResolver $edition,
     ) {
     }
 
     public function __invoke(string $buffer, string $template): string
     {
-        // Global units are a paid feature: not on the free tier, but an expired
-        // licence keeps injecting them so the live site keeps its header/footer.
-        if (!$this->edition->profile()->allows(EditionProfile::CAP_LIBRARY)) {
-            return $buffer;
-        }
+        // Licence state is deliberately NOT checked: published header/footer
+        // units are part of the live site and keep rendering whatever the
+        // licence state. Only editing them is licence-gated.
 
         // Only touch full HTML page documents.
         if (stripos($buffer, '</body>') === false || stripos($buffer, '<body') === false) {
             return $buffer;
         }
 
-        $header = $this->renderUnits('header');
+        global $objPage;
+        $rootId = (int) ($objPage->rootId ?? 0);
+
+        $header = $this->renderUnits('header', $rootId);
         if ($header !== '') {
             // Sticky must sit on the <header> wrapper (relative to <body>, which
             // is tall) — not on the short inner unit, where it would never stick.
-            $sticky = $this->synchronizer->hasStickyUnit('header')
-                ? ' style="position:fixed;top:0;left:0;right:0;z-index:99999;"'
+            //
+            // position:sticky, NOT fixed: a fixed header leaves the flow and
+            // covers the top of the first section, and nothing here can know
+            // its height to offset the body by. Sticky keeps its own flow space
+            // and needs no offset.
+            $sticky = $this->synchronizer->hasStickyUnit('header', $rootId)
+                ? ' style="position:sticky;top:0;z-index:99999;"'
                 : '';
             $buffer = preg_replace('/(<body\b[^>]*>)/i', '$1' . $this->escapeReplacement('<header class="draggo-auto-header"' . $sticky . '>' . $header . '</header>'), $buffer, 1) ?? $buffer;
         }
 
-        $footer = $this->renderUnits('footer');
+        $footer = $this->renderUnits('footer', $rootId);
         if ($footer !== '') {
             $buffer = str_replace('</body>', '<footer class="draggo-auto-footer">' . $footer . '</footer></body>', $buffer);
         }
@@ -67,10 +70,10 @@ final class FrontendInjectListener
         return $buffer;
     }
 
-    private function renderUnits(string $type): string
+    private function renderUnits(string $type, int $rootId): string
     {
         $html = '';
-        foreach ($this->synchronizer->publishedUnitIds($type) as $id) {
+        foreach ($this->synchronizer->publishedUnitIds($type, $rootId) as $id) {
             $html .= $this->renderer->render($id);
         }
 

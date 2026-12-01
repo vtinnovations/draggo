@@ -71,6 +71,7 @@ final class LoopQuery
             $out[] = [
                 'title'  => (string) ($page->title ?: $page->alias),
                 'teaser' => (string) ($page->description ?? ''),
+                'label'  => '',
                 'href'   => $href,
                 'image'  => '',
             ];
@@ -138,6 +139,7 @@ final class LoopQuery
             }
             $out[] = [
                 'title'  => (string) $n->headline,
+                'label'  => trim((string) ($n->subheadline ?? '')),
                 'teaser' => trim(strip_tags((string) $n->teaser)),
                 'href'   => $href,
                 'image'  => $img,
@@ -199,6 +201,7 @@ final class LoopQuery
             }
             $out[] = [
                 'title'  => (string) $ev->title,
+                'label'  => '',
                 'teaser' => trim(strip_tags((string) $ev->teaser)),
                 'href'   => $href,
                 'image'  => $img,

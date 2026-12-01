@@ -20,6 +20,7 @@ use Contao\CoreBundle\Twig\FragmentTemplate;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Vtinnovations\Draggo\Loop\LoopQuery;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Loop grid (Tier 3 — data-driven): renders child pages of a chosen start page
@@ -44,6 +45,7 @@ class LoopController extends AbstractDraggoElementController
         $cols = ($cols >= 1 && $cols <= 4) ? $cols : 3;
         $showTeaser = ($model->draggo_loop_teaser ?? '') === '1';
         $more = ($model->draggo_loop_more ?? '') === '1';
+        $moreText = trim((string) ($model->draggo_loop_moretext ?? ''));
 
         $source = (string) ($model->draggo_loop_source ?? 'pages');
         $order = (string) ($model->draggo_loop_order ?? 'default');
@@ -62,15 +64,16 @@ class LoopController extends AbstractDraggoElementController
         $cards = '';
         foreach ($items as $it) {
             $cards .= '<a class="draggo-loop-card" href="' . $e($it['href']) . '">'
-                . ($it['image'] !== '' ? '<span class="draggo-loop-img"><img src="/' . $e($it['image']) . '" alt=""></span>' : '')
+                . ($it['image'] !== '' ? '<span class="draggo-loop-img"><img src="/' . $e($it['image']) . '" alt="' . $e($it['title']) . '" loading="lazy"></span>' : '')
+                . (($it['label'] ?? '') !== '' ? '<span class="draggo-loop-label">' . $e($it['label']) . '</span>' : '')
                 . '<h3 class="draggo-loop-title">' . $e($it['title']) . '</h3>'
                 . ($showTeaser && $it['teaser'] !== '' ? '<p class="draggo-loop-teaser">' . $e($it['teaser']) . '</p>' : '')
-                . ($more ? '<span class="draggo-loop-more">Mehr →</span>' : '')
+                . ($more ? '<span class="draggo-loop-more">' . ($moreText !== '' ? $e($moreText) : Lang::t('fe_loop_more')) . '</span>' : '')
                 . '</a>';
         }
 
         [$idAttr, $cls] = $this->draggoScope($model);
 
-        return new Response('<div class="' . trim('draggo-loop ' . $cls) . '"' . $idAttr . ' style="--cols:' . $cols . '">' . $cards . '</div>');
+        return new Response('<div class="' . trim('draggo-loop ' . $cls) . '"' . $idAttr . ' data-cols="' . $cols . '" style="--cols:' . $cols . '">' . $cards . '</div>');
     }
 }

@@ -126,16 +126,47 @@ final class ServiceHookController
                 return ['code' => Response::HTTP_FORBIDDEN, 'status' => 'refused', 'version' => 0];
             }
 
-            // The push must name the same host it is updating, and that host
-            // must belong to this installation.
+            // The push must name the same host the signed record is addressed to.
             if (!\is_string($body['domain'] ?? null)
                 || HostInventory::normalise($body['domain']) !== $accepted['domain']
-                || null === $this->hosts->match($accepted['domains'])
             ) {
                 return ['code' => Response::HTTP_FORBIDDEN, 'status' => 'refused', 'version' => 0];
             }
 
-            // An older or equal version must not displace newer state.
+            // ...and the packet must be for us. Which question that is depends
+            // on what the packet does, and getting it wrong in the second case
+            // is the whole bug this endpoint used to have.
+            //
+            // A record that GRANTS is checked against the signed set: one exact
+            // intersection with this instance's hosts authorises it, whichever
+            // of the licence's hosts the operation happened to name.
+            //
+            // A withdrawal cannot be checked that way. Its target has just been
+            // removed from the signed set — that removal IS the message — so
+            // asking whether the set still covers us would refuse every
+            // withdrawal ever sent, and the installation the licence was taken
+            // from would carry on running on the valid record already on disk
+            // until it expired. What is asked instead is whether this
+            // installation actually answers to the host being withdrawn, which
+            // is what stops one site's withdrawal being replayed at another.
+            $addressed = EditionResolver::isEntitling($accepted)
+                ? null !== $this->hosts->match($accepted['domains'])
+                : $this->hosts->owns($accepted['domain']);
+
+            if (!$addressed) {
+                return ['code' => Response::HTTP_FORBIDDEN, 'status' => 'refused', 'version' => 0];
+            }
+
+            // An older or equal version must not displace newer state — nor
+            // may one older than anything this installation has ever accepted,
+            // which is the check that still stands when the stored record has
+            // been removed or rolled back underneath us.
+            $floor = $this->store->floor($accepted['key']);
+
+            if ($accepted['version'] < $floor) {
+                return ['code' => Response::HTTP_CONFLICT, 'status' => 'refused', 'version' => $floor];
+            }
+
             $stored = $this->store->read();
 
             if (null !== $stored) {
@@ -157,6 +188,10 @@ final class ServiceHookController
                 return ['code' => Response::HTTP_FORBIDDEN, 'status' => 'refused', 'version' => 0];
             }
 
+            // The watermark moves with the record, inside the same lock. It is
+            // what keeps this state applied after the file it lives in has been
+            // replaced by an older, equally well-signed one.
+            $this->store->raise($accepted['key'], $accepted['version']);
             $this->journal->remember($requestId, $nonce, $fingerprint, $accepted['version']);
             $this->resolver->forget();
 

@@ -25,6 +25,12 @@ namespace Vtinnovations\Draggo\Settings;
  *                 invalidate a perfectly good record.
  *   record.seal — the authenticated envelope carrying the expected digest.
  *
+ * ...and one that outlives them:
+ *
+ *   record.floor — the highest version ever accepted, per licence. See
+ *                 {@see floor()}. It is not part of the pair and is never
+ *                 rolled back with it.
+ *
  * Writes are a single logical transaction under an exclusive lock: validate,
  * stage to same-filesystem temp files, fsync, re-read and revalidate the stage,
  * back up the live pair, swap both, revalidate what is now live, and roll the
@@ -39,10 +45,14 @@ final class ActivationStore
     private const DIR = '/var/draggo/state';
     private const RECORD = 'record.json';
     private const SEAL = 'record.seal';
+    private const FLOOR = 'record.floor';
     private const LOCK = '.lock';
 
     /** Refuse absurd payloads long before they reach the parser. */
     public const MAX_RECORD_BYTES = 65536;
+
+    /** One watermark per licence this site has run; far above any real case. */
+    private const MAX_MARKS = 50;
 
     private readonly string $dir;
 
@@ -50,6 +60,9 @@ final class ActivationStore
     private ?array $cache = null;
 
     private bool $cached = false;
+
+    /** Memoised watermarks, keyed by licence digest; null until read. */
+    private ?array $marks = null;
 
     /** Re-entrancy depth of {@see transaction()}. */
     private int $depth = 0;
@@ -165,6 +178,122 @@ final class ActivationStore
     }
 
     /**
+     * The highest version of THIS licence the installation has ever accepted.
+     *
+     * A monotonic watermark, and the only part of the state that survives the
+     * record it came from. It exists for one attack: after a licence has been
+     * withdrawn, restoring record.json and record.seal from a backup taken
+     * while the licence was still valid would otherwise hand the entitlement
+     * straight back — both files are genuinely signed, so nothing in the
+     * verification chain can tell that they are stale.
+     *
+     * Kept in a third file rather than derived from the record, because a
+     * record that has been swapped out cannot testify about its successor.
+     *
+     * **Scoped per licence key, and that is not a detail.** A single global
+     * watermark would refuse a *different* licence installed on the same site:
+     * version numbers are per licence, so a replacement bought today can
+     * legitimately be at version 1 while the withdrawn one reached 60 — and
+     * buying a replacement is the expected next step after a withdrawal, which
+     * would make this guard fire on exactly the customers who did the right
+     * thing. Marks are therefore kept per key, and the key is stored only as a
+     * digest so a leaked file reveals no usable licence key.
+     *
+     * A missing, unreadable or differently-keyed mark reads as 0, which blocks
+     * nothing: the watermark can only ever refuse a record, never authorise
+     * one.
+     */
+    public function floor(string $key): int
+    {
+        $version = $this->marks()[$this->mark($key)]['version'] ?? null;
+
+        return \is_int($version) && $version > 0 ? $version : 0;
+    }
+
+    /**
+     * Raise this licence's watermark. Never lowers it, so a replayed or
+     * reordered delivery cannot walk it back down, and clear() deliberately
+     * leaves every mark standing — removing a withdrawn licence must not be a
+     * way to forget it was withdrawn.
+     */
+    public function raise(string $key, int $version): void
+    {
+        if ('' === $key || $version <= $this->floor($key)) {
+            return;
+        }
+
+        $ok = $this->transaction(function () use ($key, $version): bool {
+            // Re-read under the lock: a parallel request may have moved it.
+            $this->marks = null;
+
+            if ($version <= $this->floor($key)) {
+                return true;
+            }
+
+            $marks = $this->marks();
+            $marks[$this->mark($key)] = ['version' => $version, 'at' => time()];
+
+            // Bounded: one entry per licence this site has ever run, oldest
+            // evicted first. The cap is far above any real installation.
+            if (\count($marks) > self::MAX_MARKS) {
+                uasort($marks, static fn (array $a, array $b): int => ((int) $a['at']) <=> ((int) $b['at']));
+                $marks = \array_slice($marks, -self::MAX_MARKS, null, true);
+            }
+
+            $json = json_encode(['marks' => $marks], JSON_UNESCAPED_SLASHES);
+
+            if (false === $json) {
+                return false;
+            }
+
+            $file = $this->path(self::FLOOR);
+            $tmp = $file . '.stage';
+
+            if (!$this->stage($tmp, $json) || !@rename($tmp, $file)) {
+                @unlink($tmp);
+
+                return false;
+            }
+
+            $this->marks = $marks;
+
+            return true;
+        });
+
+        if (true !== $ok) {
+            // Could not take the lock, or the write failed. Drop the memo so the
+            // next read goes back to the file rather than trusting this attempt.
+            $this->marks = null;
+        }
+    }
+
+    /**
+     * @return array<string, array{version: int, at: int}>
+     */
+    private function marks(): array
+    {
+        if (null !== $this->marks) {
+            return $this->marks;
+        }
+
+        $file = $this->path(self::FLOOR);
+        $raw = is_file($file) ? @file_get_contents($file) : false;
+        $data = false !== $raw ? json_decode($raw, true) : null;
+        $marks = \is_array($data) ? ($data['marks'] ?? null) : null;
+
+        return $this->marks = \is_array($marks) ? $marks : [];
+    }
+
+    /**
+     * One-way, salted with a fixed domain string: the file records WHICH
+     * licence a mark belongs to without recording the licence key itself.
+     */
+    private function mark(string $key): string
+    {
+        return hash('sha256', 'vt-one/mark-v1:' . $key);
+    }
+
+    /**
      * Drop the activation. Both halves go together; a surviving envelope would
      * otherwise look like state on the next read.
      */
@@ -221,6 +350,7 @@ final class ActivationStore
 
             // Someone else may have written while we waited for the lock.
             $this->cached = false;
+            $this->marks = null;
             ++$this->depth;
 
             try {

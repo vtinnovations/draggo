@@ -18,6 +18,7 @@ use Vtinnovations\Draggo\Ai\AiClientInterface;
 use Vtinnovations\Draggo\Ai\AiResult;
 use Vtinnovations\Draggo\Exception\InvalidInputException;
 use Vtinnovations\Draggo\Settings\AiSettings;
+use Vtinnovations\Draggo\I18n\Lang;
 
 /**
  * Anthropic Messages API client (Claude / Opus). Implements tool use so the
@@ -47,7 +48,7 @@ final class ClaudeClient implements AiClientInterface
     public function chat(string $system, array $messages, array $tools): AiResult
     {
         if (!$this->isConfigured()) {
-            throw new InvalidInputException('Kein Claude-API-Key hinterlegt (Backend → Draggo → Einstellungen).');
+            throw new InvalidInputException(Lang::t('ai_no_key'));
         }
 
         $payload = [
@@ -73,12 +74,17 @@ final class ClaudeClient implements AiClientInterface
             $status = $response->getStatusCode();
             $data = $response->toArray(false);
         } catch (\Throwable $e) {
-            throw new InvalidInputException('KI-Anfrage fehlgeschlagen: ' . $e->getMessage());
+            throw new InvalidInputException(Lang::t('ai_request_failed', $e->getMessage()));
         }
 
+        // A common mistake: an OpenAI key (sk-proj-…) pasted into the Claude
+        // field. Anthropic answers 401 — say what's actually wrong.
+        if ($status === 401 && !str_starts_with(trim($this->settings->apiKey()), 'sk-ant-')) {
+            throw new InvalidInputException(Lang::t('ai_key_not_claude'));
+        }
         if ($status >= 400) {
-            $msg = \is_array($data['error'] ?? null) ? (string) ($data['error']['message'] ?? 'Fehler') : 'Fehler ' . $status;
-            throw new InvalidInputException('KI-Fehler: ' . $msg);
+            $msg =\is_array($data['error'] ?? null) ? (string) ($data['error']['message'] ?? Lang::t('ai_error_generic')) : Lang::t('ai_error_generic') . ' ' . $status;
+            throw new InvalidInputException(Lang::t('ai_error', $msg));
         }
 
         $text = '';

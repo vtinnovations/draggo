@@ -76,6 +76,7 @@ class BlockController extends AbstractDraggoElementController
                 // Repeatable structured items → list of {key,value}; html/icon
                 // members wrapped as Markup so templates render them directly.
                 'pairs'           => $this->pairItems($val, false, false),
+                'details'         => $this->pairItems($val, false, false, true),
                 'accordion'       => $this->pairItems($val, false, true),
                 'iconlinks'       => $this->pairItems($val, true, false),
                 default           => (string) $val,
@@ -90,6 +91,12 @@ class BlockController extends AbstractDraggoElementController
 
         [$idAttr, $cls] = $this->draggoScope($model);
         $scope = '.draggo-el-' . (int) $model->id;
+        // The block's own CSS is scoped to this hook. It's normally stored in
+        // cssID only once a layout is saved — a freshly added, unstyled block
+        // would render unstyled, so always emit it.
+        if (!preg_match('/(?<![\w-])draggo-el-' . (int) $model->id . '(?![\w-])/', $cls)) {
+            $cls = trim(preg_replace('/(?<![\w-])draggo-el-\d+(?![\w-])/', '', $cls) . ' draggo-el-' . (int) $model->id);
+        }
         $style = $spec->css !== '' ? '<style>' . CssScoper::scope($spec->css, $scope) . '</style>' : '';
 
         // Optional element-scoped JS: runs with `el` = the block wrapper. Authored
@@ -108,7 +115,7 @@ class BlockController extends AbstractDraggoElementController
      *
      * @return list<array{key:mixed,value:mixed}>
      */
-    private function pairItems(mixed $val, bool $keyIcon, bool $valHtml): array
+    private function pairItems(mixed $val, bool $keyIcon, bool $valHtml, bool $withNote = false): array
     {
         $out = [];
         foreach (\is_array($val) ? $val : [] as $row) {
@@ -117,10 +124,14 @@ class BlockController extends AbstractDraggoElementController
             }
             $k = (string) ($row['key'] ?? '');
             $v = (string) ($row['value'] ?? '');
-            $out[] = [
+            $item = [
                 'key'   => $keyIcon ? new Markup($this->iconMarkup($k), 'UTF-8') : $k,
                 'value' => $valHtml ? new Markup($v, 'UTF-8') : $v,
             ];
+            if ($withNote) {
+                $item['note'] = (string) ($row['note'] ?? '');
+            }
+            $out[] = $item;
         }
 
         return $out;
